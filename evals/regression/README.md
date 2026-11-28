@@ -13,6 +13,13 @@ Track regression pass rate separately from representative task success. A suite 
 ## Case register
 | ID | Origin | Symptom/root cause | Test | Status |
 | --- | --- | --- | --- | --- |
-| REG-GEO-001 | Live public-provider smoke, 2026-11-28 | Niseko query Latin script but returned Japanese labels; conservative name/region validation rejected them | [regression-geocoding.test.mjs](../../tests/regression-geocoding.test.mjs) | Red reproduced, fixed and green locally; live provider recheck resolved; deployment pending |
+| REG-GEO-001 | Live public-provider smoke, 2026-11-28 | Niseko query Latin script but returned Japanese labels; conservative name/region validation rejected them | [regression-geocoding.test.mjs](../../tests/regression-geocoding.test.mjs) | Red reproduced, fixed and green locally; live provider recheck resolved; deployed in private beta |
+
+| REG-GEO-002 | Global pilot GLOBAL-008 | Chamonix region Haute-Savoie returned as Upper Savoy in English geocoding | [regression-geocoding.test.mjs](../../tests/regression-geocoding.test.mjs) | Red reproduced; bounded French-label retry |
+| REG-GEO-003 | Global pilot GLOBAL-025 | Otago Region vs Otago exact administrative-name mismatch | [regression-geocoding.test.mjs](../../tests/regression-geocoding.test.mjs) | Red reproduced; normalize common administrative suffixes |
+
+| REG-ROUTE-001 | Global pilot GLOBAL-001 | Same-sport pair triggered a misleading estimate for a multi-sport mandatory transfer | [global-coverage.test.mjs](../../tests/global-coverage.test.mjs) | Red reproduced; reject invalid pair without calling provider, permit valid retry |
+
+**Pilot follow-up:** GLOBAL-017 exposed resort aliases not resolvable with a strict name comparison; GLOBAL-030 contained an unlocated school; GLOBAL-035 ambiguous district versus town. Keep these results explicitly unlocated until source-backed identity disambiguation is available. GLOBAL-025 omitted trail running; the discovery prompt now explicitly allocates slots across requested sports, but live validation is still required. Prioritize cross-sport selection and geographically unambiguous sourced names in the next pilot.
 
 Run `npm test` for deterministic regression gates. The current telemetry intentionally excludes raw prompts, coordinates, and user identity: if a trace lacks reproduction context, ask for a sanitized reproduction, or create a separate privacy-reviewed feedback flow. Do not expand production telemetry indiscriminately.

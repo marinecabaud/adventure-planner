@@ -12,3 +12,21 @@ test('REG-GEO-001: Niseko lookup uses compatible label language without relaxing
  assert.equal(result.coordinateEvidence.status,'resolved');
  assert.equal(result.coordinateEvidence.countryCode,'JP');
 });
+
+// REG-GEO-002/003 — pilot GLOBAL-008 and GLOBAL-025: provider regions
+// are localized/abbreviated, but the country and region still must match.
+const publicPoint=(name,countrycode,state,county,coordinates)=>({geometry:{type:'Point',coordinates},properties:{name,countrycode,state,county}});
+test('REG-GEO-002: French region query retries French provider labels',async()=>{
+ const queries=[];
+ const geocode=createGeocoder({cache:new Map(),minIntervalMs:0,fetchFn:async u=>{
+  const lang=new URL(u).searchParams.get('lang');queries.push(lang);
+  return Response.json({features:[publicPoint('Chamonix-Mont-Blanc','FR','Auvergne-Rhône-Alpes',lang==='fr'?'Haute-Savoie':'Upper Savoy',[6.8700009,45.9230969])]});
+ }});
+ assert.equal((await geocode({name:'Chamonix-Mont-Blanc',countryCode:'FR',region:'Haute-Savoie'})).coordinateEvidence.status,'resolved');
+ assert.ok(queries.includes('fr'));
+});
+test('REG-GEO-003: equivalent administrative suffix does not invalidate a matching region',async()=>{
+ const geocode=createGeocoder({cache:new Map(),minIntervalMs:0,fetchFn:async()=>Response.json({features:[publicPoint('Coronet Peak','NZ','Otago','Queenstown-Lakes District',[168.7395712,-44.9158907])]})});
+ assert.equal((await geocode({name:'Coronet Peak',countryCode:'NZ',region:'Otago Region'})).coordinateEvidence.status,'resolved');
+ assert.equal((await geocode({name:'Coronet Peak',countryCode:'NZ',region:'Auckland Region'})).coordinateEvidence.status,'no_match');
+});

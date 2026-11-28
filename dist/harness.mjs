@@ -101,6 +101,10 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
         }else if(routeTool&&action.name==='get_drive_estimate'&&Object.keys(args).length===2&&available.has(args.from_candidate_id)&&available.has(args.to_candidate_id)&&args.from_candidate_id!==args.to_candidate_id&&[args.from_candidate_id,args.to_candidate_id].every(id=>Number.isFinite(available.get(id).lat)&&Number.isFinite(available.get(id).lon))){
           const from=available.get(args.from_candidate_id),to=available.get(args.to_candidate_id);
           calls++;emit('tool',action.name);
+          if(globalCoverage&&normalizedIntent?.maxTransferMinutes&&!normalizedIntent.sports.every(s=>[from,to].some(c=>c.sports?.includes(s)))){
+            events.push({kind:'observation',name:action.name,data:{status:'invalid_request',reason:'The pair does not cover all requested sports. Choose two geocoded sites covering all requested sports.'}});
+            continue;
+          }
           let data;
           try{data=await routeTool({from:{latitude:from.lat,longitude:from.lon},to:{latitude:to.lat,longitude:to.lon}});}
           catch{data={status:'unavailable',reason:'Routing API call failed.'};}

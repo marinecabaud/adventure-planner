@@ -1,4 +1,4 @@
-import {normalizeIntent,referenceDateAt,assumptionMessage} from './intent.mjs';
+import {normalizeIntent,referenceDateAt,assumptionMessage,validGlobalCoordinates,validCountryCode,validTimeZone} from './intent.mjs';
 /** Model-independent execution harness; candidate search uses illustrative fixtures; optional evidence tools use adapters. */
 export const instructions = `You are Adventure Planner, a California-only multi-sport travel assistant.
 Respect mandatory constraints and skill level per sport. Distinguish seasonal patterns from live conditions.
@@ -11,7 +11,7 @@ export const toolDefinitions = [
 const outcomes=new Set(['results','clarify','unsupported','insufficient']);
 const sports=['ski / snowboard','kitesurf','hiking','mountain biking','surf','trail running','cycling'];
 const clean=s=>typeof s==='string'?s.trim():'';
-export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=null,routeTool=null,activitySearchTool=null,geocodeTool=null,onTrace=()=>{},clock=()=>new Date()}){
+export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=null,routeTool=null,activitySearchTool=null,geocodeTool=null,onTrace=()=>{},clock=()=>new Date(),globalCoverage=false}){
   if(typeof model?.next!=='function'&&typeof model?.createSession!=='function')throw new Error('Model adapter must implement next(context) or createSession()');
   return {async run(request){
     const trace=[];const events=[];let calls=0;let available=new Map();let checked=new Set();let geocodingEvidence=[];let weatherEvidence=[];let routeEvidence=[];let normalizedIntent=null;
@@ -32,8 +32,9 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
     emit('request','User intent received');
     if(typeof model.extractIntent==='function'){
       try{
-        const referenceDate=referenceDateAt(clock());
-        normalizedIntent=normalizeIntent(await model.extractIntent({query:state.query,preferences:state.preferences,referenceDate}),state.preferences,referenceDate);
+        const timeZone=globalCoverage?(validTimeZone(request.preferences?.timeZone)?request.preferences.timeZone:"UTC"):"America/Los_Angeles";
+        const referenceDate=referenceDateAt(clock(),timeZone);
+        normalizedIntent=normalizeIntent(await model.extractIntent({query:state.query,preferences:state.preferences,referenceDate,globalCoverage,timeZone}),state.preferences,referenceDate,{globalCoverage,timeZone});
         state.normalizedIntent=normalizedIntent;
         Object.assign(state.preferences,{startDate:normalizedIntent.startDate||'',endDate:normalizedIntent.endDate||'',skill:normalizedIntent.skill||'',origin:normalizedIntent.origin||'',maxTransferMinutes:normalizedIntent.maxTransferMinutes});
         emit('intent','Normalized intent ready');
@@ -46,14 +47,14 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
     }
     const session=typeof model.createSession==='function'?model.createSession():model;
     const liveDiscovery=!!(activitySearchTool&&normalizedIntent?.sports.length);
-    const registeredTools=liveDiscovery?[{name:'search_activity_locations',description:'Search real California locations for the normalized request. Returns source-backed provisional candidates, not verified availability.',parameters:{type:'object',properties:{},required:[],additionalProperties:false}},toolDefinitions[1]]:[...toolDefinitions];
+    const registeredTools=liveDiscovery?[{name:'search_activity_locations',description:'Search real '+(globalCoverage?'worldwide':'California')+' locations for the normalized request. Returns source-backed provisional candidates, not verified availability.',parameters:{type:'object',properties:{},required:[],additionalProperties:false}},toolDefinitions[1]]:[...toolDefinitions];
     if(liveDiscovery)registeredTools[1]={...toolDefinitions[1],description:'Identify remaining checks for real candidate areas. Does not verify opening or safety.'};
     let searched=false;
-    if(weatherTool&&(!normalizedIntent||normalizedIntent.forecastEligible))registeredTools.push({name:'get_weather_forecast',description:'Get short-term NWS weather for an existing candidate and explicit travel dates; does not verify activity availability.',parameters:{type:'object',properties:{candidate_id:{type:'string'}},required:['candidate_id'],additionalProperties:false}});
+    if(weatherTool&&(!normalizedIntent||normalizedIntent.forecastEligible))registeredTools.push({name:'get_weather_forecast',description:'Get short-term point weather for an existing candidate and explicit travel dates; does not verify activity availability.',parameters:{type:'object',properties:{candidate_id:{type:'string'}},required:['candidate_id'],additionalProperties:false}});
     if(routeTool)registeredTools.push({name:'get_drive_estimate',description:'Estimate road travel between two known representative candidate areas; no live traffic or access verification.',parameters:{type:'object',properties:{from_candidate_id:{type:'string'},to_candidate_id:{type:'string'}},required:['from_candidate_id','to_candidate_id'],additionalProperties:false}});
     for(let i=0;i<maxSteps;i++){
       let action;
-      try{action=await session.next({instructions,toolDefinitions:registeredTools,state:structuredClone(state),events:structuredClone(events)});}
+      try{action=await session.next({instructions:globalCoverage?instructions.replace('California-only','worldwide')+' Preserve geographic constraints, source language, and local seasons. Never infer that all global destinations have equal data coverage.':instructions,toolDefinitions:registeredTools,state:structuredClone(state),events:structuredClone(events)});}
       catch(e){emit('error','Model adapter failed');return finish('insufficient','The agent could not complete this request.');}
       events.push({kind:'decision',action});
       if(!action||typeof action!=='object'){emit('reject','Invalid action');return finish('insufficient','The agent returned an invalid action.');}
@@ -64,18 +65,19 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
         if(liveDiscovery&&action.name==='search_activity_locations'&&Object.keys(args).length===0&&!searched){
           searched=true;calls++;emit('tool',action.name);
           let result;try{result=await activitySearchTool(normalizedIntent)}catch{result={status:'unavailable',candidates:[]}}
-          const records=Array.isArray(result?.candidates)?result.candidates.slice(0,3).filter(x=>x.evidence==='web_discovery'&&x.geography==='California'&&typeof x.sourceUrl==='string'&&x.sourceUrl.startsWith('https://')):[];
+          const records=Array.isArray(result?.candidates)?result.candidates.slice(0,3).filter(x=>x.evidence==='web_discovery'&&(globalCoverage?validCountryCode(x.countryCode)&&(!normalizedIntent.countryCode||x.countryCode===normalizedIntent.countryCode):x.geography==='California')&&typeof x.sourceUrl==='string'&&x.sourceUrl.startsWith('https://')):[];
           if(geocodeTool&&records.length){
             emit('geocoding_start','geocode_activity_locations');
             for(const candidate of records){
               let geo;try{geo=await geocodeTool(candidate)}catch{}
-              const valid=geo?.coordinateEvidence?.status==='resolved'&&Number.isFinite(geo.lat)&&Number.isFinite(geo.lon)&&geo.lat>=32.5&&geo.lat<=42&&geo.lon>=-124.6&&geo.lon<=-114;
+              const valid=geo?.coordinateEvidence?.status==='resolved'&&Number.isFinite(geo.lat)&&Number.isFinite(geo.lon)&&(globalCoverage?validGlobalCoordinates(geo.lat,geo.lon)&&geo.coordinateEvidence.countryCode===candidate.countryCode:geo.lat>=32.5&&geo.lat<=42&&geo.lon>=-124.6&&geo.lon<=-114);
               candidate.lat=valid?geo.lat:null;candidate.lon=valid?geo.lon:null;
               candidate.coordinateEvidence=valid?geo.coordinateEvidence:{provider:'Photon / OpenStreetMap',status:['no_match','ambiguous','unavailable'].includes(geo?.coordinateEvidence?.status)?geo.coordinateEvidence.status:'unavailable'};
               geocodingEvidence.push({candidate_id:candidate.id,...candidate.coordinateEvidence});
             }
             emit('geocoding_finish',geocodingEvidence.filter(x=>x.status==='resolved').length+'/'+records.length+' representative locations resolved');
           }
+          if(globalCoverage&&!geocodeTool)for(const candidate of records){candidate.lat=null;candidate.lon=null;}
           records.forEach(x=>{available.set(x.id,x);checked.add(x.id)});
           events.push({kind:'observation',name:action.name,data:{status:result?.status||'unavailable',candidates:records}});
         }else if(!liveDiscovery&&action.name==='find_candidates' &&Object.keys(args).length===1&&Object.hasOwn(fixtures,args.scenario)){

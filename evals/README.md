@@ -19,3 +19,8 @@
 - Grade each dimension as pass, partial, fail, unknown or not applicable. Quality score weights partial at 0.5 and excludes unknown/N/A from denominator; always report coverage and unknown count alongside it. Full pass requires all applicable evidence to support the result. A successful smoke is not a quality pass.
 - GitHub Actions → **Adventure Planner recommendation quality** → Run workflow. Existing ADVENTURE_PLANNER secret; bounded runs, costs apply. Reference time is frozen for intent, while web/conditions are current at evaluation time; historical-date forecasts may not be available on later runs. Do not treat the independent LLM judge as a substitute for human review. The original baseline did not acceptance-test map/geocoding; subsequent checks cover geocoding but live outcomes remain mixed.
 - Job summary and JSON artifact record each case, criteria, evidence, source URLs and reasons. No production deploy is triggered by eval-only changes.
+
+## Global V2 and continuous regression
+- [Global coverage acceptance cases](global-coverage-v1.json) are proposed live test prompts with expected behaviors; not yet graded, not a baseline.
+- [Failure-driven regression loop](regression/README.md) documents how confirmed Langfuse or integration failures become reproducible regression tests. Keep raw private traces out of public Git.
+- `tests/global-coverage.test.mjs` and `tests/regression-geocoding.test.mjs` exercise deterministic global adapters and known failures. They are not live-model evals.

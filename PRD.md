@@ -102,3 +102,6 @@ The current repository implements a working experimental vertical slice, with pa
 | Persistent conversation memory, booking and payments | Out of MVP |
 
 Next release: prioritize reliable evidence, source quality, geocoding acceptance and hard-constraint compliance over adding new features. Product adoption and satisfaction targets have not been measured.
+
+## V2 proposal — worldwide coverage (November 28, 2026)
+Preserve the seven sports and hybrid experience while expanding discovery beyond California. Global intent and weather, country-aware geocoding, worldwide schematic map and optional routing provider are developed behind a hosted configuration flag. Geographic constraints, evidence, dates and uncertainty remain mandatory. Public access is a separate future release gate; the private prototype remains the default. See [implementation and validation plan](docs/global-coverage.md).

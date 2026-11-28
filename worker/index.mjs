@@ -2,6 +2,8 @@ import {createHarness} from '../dist/harness.mjs';
 import {fixtures} from '../dist/fixtures.mjs';
 import {createOpenAIModel,defaultModel} from '../models/openai-model.mjs';
 import {getWeatherForecast} from '../integrations/weather-api.mjs';
+import {getGlobalWeatherForecast} from '../integrations/global-weather-api.mjs';
+import {createGlobalRouter} from '../integrations/global-routing-api.mjs';
 import {getDriveEstimate} from '../integrations/routing-api.mjs';
 import {createGeocoder} from '../integrations/geocoding-api.mjs';
 import {landscapeBase64,faviconSvg} from '../dist/landscape-assets.mjs';
@@ -14,10 +16,11 @@ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
 const validISO=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 const str=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
-export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getWeatherForecast,routeTool=getDriveEstimate,telemetryFactory=createLangfuseTrace,geocodeTool=createGeocoder(),activitySearchFactory=createActivitySearch}={}){
+export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getWeatherForecast,routeTool=getDriveEstimate,telemetryFactory=createLangfuseTrace,geocodeTool=createGeocoder(),activitySearchFactory=createActivitySearch,globalWeatherTool=getGlobalWeatherForecast,globalRouterFactory=createGlobalRouter}={}){
   return {async fetch(request,env,ctx){
     const url=new URL(request.url);
-    if(url.pathname==='/'&&request.method==='GET')return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    const globalCoverage=env.GLOBAL_COVERAGE==='true';
+    if(url.pathname==='/'&&request.method==='GET')return new Response(globalCoverage?html.replace('<html lang="en">','<html lang="en" data-global-coverage="true">').replace('Schematic map of California','Schematic world map').replace('Where in California can I kitesurf in spring?','Where in the world can I kitesurf in spring?').replace('Where to kitesurf in California this spring?','Where to kitesurf this spring?').replace('I’m going to Santa Cruz next month. What sports could I combine?','I’m going to Queenstown next month. What sports could I combine?').replace('What sports can I do around Santa Cruz?','What sports can I do around Queenstown?').replaceAll('Explore California, your way','Explore the world, your way').replaceAll('Explore the best of California','Explore the world').replaceAll(' · California',' · Worldwide').replaceAll(' · &nbsp; California',' · &nbsp; Worldwide'):html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     if(request.method==='GET'&&url.pathname==='/favicon.svg')return new Response(faviconSvg,{headers:{'Content-Type':'image/svg+xml','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'}});
     if(request.method==='GET'&&url.pathname==='/assets/landscapes.jpg')return new Response(Uint8Array.from(atob(landscapeBase64),c=>c.charCodeAt(0)),{headers:{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'}});
     if(url.pathname!=='/api/plan')return json({error:'Not found'},404);
@@ -32,7 +35,7 @@ export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getW
     const query=str(input?.query,2000);
     if(!query)return json({error:'Tell me what adventure you have in mind.'},400);
     const p=input?.preferences||{};
-    const preferences={dates:str(p.dates,200),skill:str(p.skill,100),origin:str(p.origin,200),startDate:str(p.startDate,10),endDate:str(p.endDate,10),maxTransferMinutes:p.maxTransferMinutes==null?null:Number(p.maxTransferMinutes)};
+    const preferences={timeZone:str(p.timeZone,80),dates:str(p.dates,200),skill:str(p.skill,100),origin:str(p.origin,200),startDate:str(p.startDate,10),endDate:str(p.endDate,10),maxTransferMinutes:p.maxTransferMinutes==null?null:Number(p.maxTransferMinutes)};
     if((preferences.startDate||preferences.endDate)&&(!validISO(preferences.startDate)||!validISO(preferences.endDate)||preferences.endDate<preferences.startDate))return json({error:'Choose a valid start and end date.'},400);
     if(preferences.maxTransferMinutes!==null&&(!Number.isFinite(preferences.maxTransferMinutes)||preferences.maxTransferMinutes<1||preferences.maxTransferMinutes>1440))return json({error:'Enter a transfer limit between 1 and 1440 minutes.'},400);
     if(!env.OPENAI_API_KEY)return json({error:'The server API key is not configured.'},503);
@@ -62,9 +65,9 @@ export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getW
     }
     try{
       const model=modelFactory({apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||defaultModel,onError:message=>{modelError=message},onUsage:value=>telemetry.onUsage(value)});
-      const result=await createHarness({model:telemetry.wrapModel(model,env.OPENAI_MODEL||defaultModel),fixtures,weatherTool,routeTool,geocodeTool,activitySearchTool:activitySearchFactory({apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||defaultModel,onUsage:value=>telemetry.onUsage(value)}),maxSteps:7,maxCalls:6,onTrace:event=>telemetry.onTrace(event)}).run({query,preferences});
+      const result=await createHarness({model:telemetry.wrapModel(model,env.OPENAI_MODEL||defaultModel),fixtures,globalCoverage,weatherTool:globalCoverage?globalWeatherTool:weatherTool,routeTool:globalCoverage?globalRouterFactory({token:env.MAPBOX_ACCESS_TOKEN}):routeTool,geocodeTool,activitySearchTool:activitySearchFactory({apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||defaultModel,onUsage:value=>telemetry.onUsage(value)}),maxSteps:7,maxCalls:6,onTrace:event=>telemetry.onTrace(event)}).run({query,preferences});
       if(modelError)return finish({error:'The live model could not complete the request. '+modelError},502,'model_error');
-      return finish({...result,model:env.OPENAI_MODEL||defaultModel,weatherTransport:'direct HTTP (NOAA)',limitations:['Web-sourced candidates are exploratory; check primary sources before visiting.','Exact activity locations, opening status, safety and road access are not verified.','Routing is a public demo estimate, not live traffic.']});
+      return finish({...result,model:env.OPENAI_MODEL||defaultModel,globalCoverage,weatherTransport:globalCoverage?'direct HTTP (Open-Meteo)':'direct HTTP (NOAA)',limitations:['Web-sourced candidates are exploratory; check primary sources before visiting.','Exact activity locations, opening status, safety and road access are not verified.',globalCoverage?'Routing is an estimate, not verified local access or live traffic.':'Routing is a public demo estimate, not live traffic.']});
     }catch{return finish({error:'The live agent is temporarily unavailable.'},502,'agent_error')}
   }};
 }

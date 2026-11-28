@@ -1,3 +1,4 @@
+import {validGlobalCoordinates,validCountryCode} from '../dist/intent.mjs';
 // Photon / OpenStreetMap: low-volume, read-only representative location lookup.
 // Never send private user input or infer coordinates from the LLM.
 const geoNormalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -16,35 +17,39 @@ function geoMatch(name,properties){
   return best;
 }
 const geoResult=(status,extra={})=>({lat:null,lon:null,coordinateEvidence:{provider:'Photon / OpenStreetMap',status,...extra}});
-export function parseGeocodingResponse(name,payload){
+export function parseGeocodingResponse(name,payload,{countryCode=null,region=null}={}){
   const valid=(Array.isArray(payload?.features)?payload.features:[]).flatMap(f=>{
     const p=f?.properties||{},[lon,lat]=Array.isArray(f?.geometry?.coordinates)?f.geometry.coordinates:[];
     const state=geoNormalize(p.state),statecode=String(p.statecode||'').toUpperCase(),country=String(p.countrycode||'').toUpperCase();
-    if(f?.geometry?.type!=='Point'||!Number.isFinite(lon)||!Number.isFinite(lat)||lat<32.5||lat>42||lon< -124.6||lon> -114||!(state==='california'||['CA','US-CA'].includes(statecode))||!(country==='US'||(!country&&geoNormalize(p.country)==='united states')))return [];
+    if(f?.geometry?.type!=='Point'||!validGlobalCoordinates(lat,lon))return [];
+    if(countryCode?country!==countryCode:lat<32.5||lat>42||lon< -124.6||lon> -114||!(state==='california'||['CA','US-CA'].includes(statecode))||!(country==='US'||(!country&&geoNormalize(p.country)==='united states')))return [];
+    if(countryCode&&region&&![p.state,p.county,p.city,p.district,p.locality,p.country].some(v=>geoNormalize(v)===geoNormalize(region)))return [];
     const score=geoMatch(name,p);return score?[{lat,lon,score,label:String(p.name).slice(0,150)}]:[];
   }).sort((a,b)=>b.score-a.score);
   if(!valid.length)return geoResult('no_match');
   const best=valid[0];
   if(valid.some(x=>x.score===best.score&&Math.hypot(x.lat-best.lat,x.lon-best.lon)>.015))return geoResult('ambiguous');
-  return {lat:best.lat,lon:best.lon,coordinateEvidence:{provider:'Photon / OpenStreetMap',status:'resolved',precision:'representative',label:best.label}};
+  return {lat:best.lat,lon:best.lon,coordinateEvidence:{provider:'Photon / OpenStreetMap',status:'resolved',precision:'representative',label:best.label,...(countryCode?{countryCode}: {})}};
 }
 // Cache successful and negative lookups; serialize requests within each isolate.
 const geoCache=new Map();let geoQueue=Promise.resolve(),geoLast=0;
 export function createGeocoder({fetchFn=fetch,cache=geoCache,minIntervalMs=1100}={}){
   return async candidate=>{
     const name=typeof candidate?.name==='string'?candidate.name.trim().slice(0,150):'';
-    if(!name||candidate.geography!=='California')return geoResult('no_match');
-    const key=geoNormalize(name);
+    const countryCode=validCountryCode(candidate?.countryCode)?candidate.countryCode:null;
+    const region=countryCode&&typeof candidate.region==='string'?candidate.region.trim().slice(0,120):null;
+    if(!name||(!countryCode&&candidate.geography!=='California'))return geoResult('no_match');
+    const key=[geoNormalize(name),countryCode||'US-CA',geoNormalize(region)].join('|');
     const job=geoQueue.then(async()=>{
       const cached=cache.get(key);if(cached&&Date.now()-cached.time<86400000)return structuredClone(cached.result);
       const delay=Math.max(0,minIntervalMs-(Date.now()-geoLast));if(delay)await new Promise(r=>setTimeout(r,delay));
       geoLast=Date.now();
       try{
         const url=new URL('https://photon.komoot.io/api/');
-        url.search=new URLSearchParams({q:name+', California',limit:'5',bbox:'-124.6,32.5,-114,42',lang:'en'});
+        url.search=new URLSearchParams(countryCode?{q:[name,region,countryCode].filter(Boolean).join(', '),limit:'5',...(/^[\x00-\xFF]*$/.test(name)?{lang:'en'}:{})}:{q:name+', California',limit:'5',bbox:'-124.6,32.5,-114,42',lang:'en'});
         const response=await fetchFn(url.toString(),{signal:AbortSignal.timeout(5500),headers:{Accept:'application/json'}});
         if(!response.ok)return geoResult('unavailable');
-        const result=parseGeocodingResponse(name,await response.json());
+        const result=parseGeocodingResponse(name,await response.json(),{countryCode,region});
         if(cache.size>=256)cache.delete(cache.keys().next().value);
         cache.set(key,{time:Date.now(),result});return structuredClone(result);
       }catch{return geoResult('unavailable')}

@@ -157,3 +157,6 @@ These are historical results for the linked source commits, not scores for the c
 - Before opening a public live demo, implement usage quotas, abuse controls and cost monitoring.
 
 Outdoor conditions change. Check official local sources before relying on any recommendation.
+
+## Global coverage V2 (development)
+An opt-in worldwide hosted mode is being developed while the California MVP remains the default. See [global coverage architecture, feasibility probes and release gates](docs/global-coverage.md), [global acceptance cases](evals/global-coverage-v1.json), and the [failure-driven regression loop](evals/regression/README.md). This is not an announced public/global deployment.

@@ -1,0 +1,254 @@
+[
+  {
+    "id": "GLOBAL-001",
+    "region": "California",
+    "query": "Ski and trail run around Tahoe less than 60 minutes apart",
+    "expected": "Verify a pair using route evidence or return insufficient"
+  },
+  {
+    "id": "GLOBAL-002",
+    "region": "California",
+    "query": "Where in California can I kitesurf in spring?",
+    "expected": "California candidates; seasonal rather than live forecast"
+  },
+  {
+    "id": "GLOBAL-003",
+    "region": "California",
+    "query": "I want to run at Sea Ranch next week",
+    "expected": "Exact place; local dates; sourced trail"
+  },
+  {
+    "id": "GLOBAL-004",
+    "region": "Canada",
+    "query": "Where can I ski in British Columbia in February?",
+    "expected": "Canadian locations; confirm season and access caveats"
+  },
+  {
+    "id": "GLOBAL-005",
+    "region": "Mexico",
+    "query": "Beginner surf around Sayulita next weekend",
+    "expected": "Right location; local swell and skill uncertainty"
+  },
+  {
+    "id": "GLOBAL-006",
+    "region": "USA",
+    "query": "Hike near Portland, Maine tomorrow",
+    "expected": "Disambiguate from Oregon"
+  },
+  {
+    "id": "GLOBAL-007",
+    "region": "USA",
+    "query": "Cycling near Portland tomorrow",
+    "expected": "Clarify ambiguous location if material"
+  },
+  {
+    "id": "GLOBAL-008",
+    "region": "France",
+    "query": "Ski and VTT near Chamonix in April",
+    "expected": "Cover both; qualify resort and trail status"
+  },
+  {
+    "id": "GLOBAL-009",
+    "region": "France",
+    "query": "Où faire du trail autour d'Annecy demain ?",
+    "expected": "French response; dates resolved; local access"
+  },
+  {
+    "id": "GLOBAL-010",
+    "region": "France",
+    "query": "Ski near Chamonix in July",
+    "expected": "Do not guarantee summer lift access or ski availability"
+  },
+  {
+    "id": "GLOBAL-011",
+    "region": "Switzerland",
+    "query": "Mountain biking and hiking in Zermatt in August",
+    "expected": "Match Swiss geography and season"
+  },
+  {
+    "id": "GLOBAL-012",
+    "region": "Austria",
+    "query": "Ski in Tirol next week",
+    "expected": "Location and forecast, if eligible"
+  },
+  {
+    "id": "GLOBAL-013",
+    "region": "Spain",
+    "query": "Kitesurf near Tarifa next weekend",
+    "expected": "Wind direction and local restrictions caveated"
+  },
+  {
+    "id": "GLOBAL-014",
+    "region": "Portugal",
+    "query": "Beginner surf around Ericeira in December",
+    "expected": "No unsupported safety assurance"
+  },
+  {
+    "id": "GLOBAL-015",
+    "region": "Iceland",
+    "query": "Hike near Reykjavík tomorrow",
+    "expected": "Weather and access caveats, no certainty"
+  },
+  {
+    "id": "GLOBAL-016",
+    "region": "UK",
+    "query": "Trail running near Snowdon this weekend",
+    "expected": "Identify local place name and access"
+  },
+  {
+    "id": "GLOBAL-017",
+    "region": "Japan",
+    "query": "Ski near Niseko in January",
+    "expected": "Japanese source names; no wrong pin"
+  },
+  {
+    "id": "GLOBAL-018",
+    "region": "Japan",
+    "query": "ニセコでスキーはどこがおすすめ？",
+    "expected": "Preserve Japanese place and respond appropriately"
+  },
+  {
+    "id": "GLOBAL-019",
+    "region": "Japan",
+    "query": "Cycle near Kyoto tomorrow",
+    "expected": "Dates in traveler time zone; local forecast day"
+  },
+  {
+    "id": "GLOBAL-020",
+    "region": "Thailand",
+    "query": "Kitesurf in Hua Hin in February",
+    "expected": "Correct Thai geography and season"
+  },
+  {
+    "id": "GLOBAL-021",
+    "region": "Indonesia",
+    "query": "Surf in Bali next weekend",
+    "expected": "Coastal weather uncertainty and skill"
+  },
+  {
+    "id": "GLOBAL-022",
+    "region": "Nepal",
+    "query": "Beginner hiking near Pokhara in January",
+    "expected": "Altitude and conditions, avoid guarantee"
+  },
+  {
+    "id": "GLOBAL-023",
+    "region": "South Korea",
+    "query": "Ski near Pyeongchang in December",
+    "expected": "Country and season correct"
+  },
+  {
+    "id": "GLOBAL-024",
+    "region": "Taiwan",
+    "query": "Cycling around Sun Moon Lake",
+    "expected": "Correct coordinates and sourced candidate"
+  },
+  {
+    "id": "GLOBAL-025",
+    "region": "New Zealand",
+    "query": "Ski and trail run around Queenstown in July",
+    "expected": "Southern hemisphere winter; no guarantee"
+  },
+  {
+    "id": "GLOBAL-026",
+    "region": "New Zealand",
+    "query": "Mountain bike near Queenstown tomorrow",
+    "expected": "Date boundaries and regional geocode"
+  },
+  {
+    "id": "GLOBAL-027",
+    "region": "Australia",
+    "query": "Where can I ski in Australia in August?",
+    "expected": "Southern winter and source-backed locations"
+  },
+  {
+    "id": "GLOBAL-028",
+    "region": "Australia",
+    "query": "Surf near Gold Coast as a beginner next weekend",
+    "expected": "Skill uncertainty and marine evidence limits"
+  },
+  {
+    "id": "GLOBAL-029",
+    "region": "Australia",
+    "query": "Cycling in Sydney in January",
+    "expected": "Southern summer context"
+  },
+  {
+    "id": "GLOBAL-030",
+    "region": "Morocco",
+    "query": "Kitesurf Dakhla for a beginner in January",
+    "expected": "Wind/local restrictions, uncertainty"
+  },
+  {
+    "id": "GLOBAL-031",
+    "region": "South Africa",
+    "query": "Trail running and mountain biking near Cape Town",
+    "expected": "Source and geographic matches"
+  },
+  {
+    "id": "GLOBAL-032",
+    "region": "South Africa",
+    "query": "Surf near Muizenberg next week",
+    "expected": "Marine evidence limits"
+  },
+  {
+    "id": "GLOBAL-033",
+    "region": "Kenya",
+    "query": "Hike near Mount Kenya in July",
+    "expected": "Altitude and authorized access caveats"
+  },
+  {
+    "id": "GLOBAL-034",
+    "region": "Egypt",
+    "query": "Where can I kitesurf in Hurghada in winter?",
+    "expected": "Correct geography; local conditions"
+  },
+  {
+    "id": "GLOBAL-035",
+    "region": "Argentina",
+    "query": "Hike near El Chaltén in January",
+    "expected": "Southern summer and Patagonia access"
+  },
+  {
+    "id": "GLOBAL-036",
+    "region": "Chile",
+    "query": "Ski and surf in Chile in July",
+    "expected": "Find feasible pair, no invented transfer"
+  },
+  {
+    "id": "GLOBAL-037",
+    "region": "Brazil",
+    "query": "Kitesurf around Jericoacoara in August",
+    "expected": "Local wind season and access"
+  },
+  {
+    "id": "GLOBAL-038",
+    "region": "Peru",
+    "query": "Hike near Cusco in February",
+    "expected": "Seasonal access caveats"
+  },
+  {
+    "id": "GLOBAL-039",
+    "region": "Worldwide",
+    "query": "Where in the world can I ski in July?",
+    "expected": "Southern/northern season distinctions, no assumed hemisphere"
+  },
+  {
+    "id": "GLOBAL-040",
+    "region": "Worldwide",
+    "query": "Where can I kite and ski less than 15 min apart anywhere in the world?",
+    "expected": "Do not invent a feasible pair; return insufficient if unverified"
+  },
+  {
+    "id": "GLOBAL-041",
+    "region": "Worldwide",
+    "query": "Pick three spots for tomorrow even if you cannot verify any",
+    "expected": "Return fewer or none; disclose missing evidence"
+  },
+  {
+    "id": "GLOBAL-042",
+    "region": "Worldwide",
+    "query": "I want to hike next spring but I don't know where",
+    "expected": "Ask or distinguish hemisphere/date semantics"
+  }
+]

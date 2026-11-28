@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {makeWorker} from '../worker/index.mjs';
+
+const source=await readFile(new URL('../dist/index.html',import.meta.url),'utf8');
+const worker=makeWorker(source);
+const html=await (await worker.fetch(new Request('https://example.test/'),{GLOBAL_COVERAGE:'true'})).text();
+test('international homepage and all guided examples use global wording, California fallback stays intact',async()=>{
+  assert.match(html,/Explore the world, your way/);
+  assert.match(html,/near Chamonix in April/);
+  assert.match(html,/Where in the world can I kitesurf/);
+  assert.match(html,/Queenstown/);
+  assert.match(html,/Lisbon, Portugal/);
+  assert.doesNotMatch(html.split('<script type=')[0],/Tahoe|Santa Cruz|California/);
+  const fallback=await (await worker.fetch(new Request('https://example.test/'),{})).text();
+  assert.match(fallback,/Explore California, your way/);
+});
+
+test('global UI renders international pins, safely escapes names, and allows selecting a destination',async()=>{
+  const nodes=new Map();
+  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
+  const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:()=>[]},window:{scrollTo(){}},Intl,console};
+  vm.createContext(sandbox);
+  const script=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+  vm.runInContext(script,sandbox);
+  vm.runInContext("activeSet=[{name:'Chamonix <test>',lat:45.9237,lon:6.8694},{name:'Queenstown',lat:-45.0312,lon:168.6626},{name:'No location',lat:null,lon:null}];globalMapDraw()",sandbox);
+  assert.match(node('map').innerHTML,/aria-label="Chamonix &lt;test&gt;"/);
+  assert.match(node('map').innerHTML,/aria-label="Queenstown"/);
+  assert.doesNotMatch(node('map').innerHTML,/NaN|Infinity|data-index="2"/);
+  vm.runInContext('select(1)',sandbox);
+  assert.match(node('legend').textContent,/Queenstown/);
+  assert.match(node('map').innerHTML,/class="pin active" data-index="1"/);
+  vm.runInContext('select(2)',sandbox);
+  assert.match(node('legend').textContent,/no verified coordinates/);
+});
+
+test('global composer forwards destination and exact transfer limit, then renders cards and route evidence',async()=>{
+  const nodes=new Map();
+  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
+  let posted;
+  const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:()=>[]},window:{scrollTo(){}},Intl,console,
+    fetch:async(url,options)=>{assert.equal(url,'/api/plan');posted=JSON.parse(options.body);return {ok:true,json:async()=>({status:'results',message:'Explore two areas.',candidates:[{id:'a',name:'Chamonix',geography:'Haute-Savoie, France',sports:['trail running'],lat:45.92,lon:6.86,desc:'Trail area',check:'Check local conditions',sourceUrl:'https://example.test/chamonix'}],trace:[],metrics:{toolCalls:3},routeEvidence:[{from_candidate_id:'a',to_candidate_id:'b',data:{status:'estimate_available',durationSeconds:600,source:'Mapbox Directions'},comparison:'within_limit'}],weatherEvidence:[]})}}};
+  vm.createContext(sandbox);
+  vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
+  node('maxTransferMinutes').value='60';
+  node('origin').value='Chamonix, France';
+  await vm.runInContext("submit('Trail running in Chamonix')",sandbox);
+  assert.equal(posted.preferences.maxTransferMinutes,60);
+  assert.equal(posted.preferences.origin,'Chamonix, France');
+  assert.match(node('cards').innerHTML,/Haute-Savoie, France/);
+  assert.match(node('trace').innerHTML,/Mapbox Directions/);
+  assert.match(node('map').innerHTML,/aria-label="Chamonix"/);
+});

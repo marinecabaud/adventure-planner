@@ -2,7 +2,7 @@ import {createHarness} from '../dist/harness.mjs';
 import {fixtures} from '../dist/fixtures.mjs';
 import {createOpenAIModel,defaultModel} from '../models/openai-model.mjs';
 import {getWeatherForecast} from '../integrations/weather-api.mjs';
-import {getGlobalWeatherForecast} from '../integrations/global-weather-api.mjs';
+import {getGlobalSportWeatherForecast} from '../integrations/global-weather-api.mjs';
 import {createGlobalRouter} from '../integrations/global-routing-api.mjs';
 import {getDriveEstimate} from '../integrations/routing-api.mjs';
 import {createGeocoder} from '../integrations/geocoding-api.mjs';
@@ -16,7 +16,7 @@ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
 const validISO=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 const str=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
-export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getWeatherForecast,routeTool=getDriveEstimate,telemetryFactory=createLangfuseTrace,geocodeTool=createGeocoder(),activitySearchFactory=createActivitySearch,globalWeatherTool=getGlobalWeatherForecast,globalRouterFactory=createGlobalRouter}={}){
+export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getWeatherForecast,routeTool=getDriveEstimate,telemetryFactory=createLangfuseTrace,geocodeTool=createGeocoder(),activitySearchFactory=createActivitySearch,globalWeatherTool=getGlobalSportWeatherForecast,globalRouterFactory=createGlobalRouter}={}){
   return {async fetch(request,env,ctx){
     const url=new URL(request.url);
     const globalCoverage=env.GLOBAL_COVERAGE==='true';

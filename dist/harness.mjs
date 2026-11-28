@@ -1,4 +1,4 @@
-import {normalizeIntent,referenceDateAt,assumptionMessage,validGlobalCoordinates,validCountryCode,validTimeZone} from './intent.mjs';
+import {normalizeIntent,referenceDateAt,assumptionMessage,validGlobalCoordinates,validCountryCode,validTimeZone,INTENT_SPORTS} from './intent.mjs';
 /** Model-independent execution harness; candidate search uses illustrative fixtures; optional evidence tools use adapters. */
 export const instructions = `You are Adventure Planner, a California-only multi-sport travel assistant.
 Respect mandatory constraints and skill level per sport. Distinguish seasonal patterns from live conditions.
@@ -39,6 +39,7 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
         Object.assign(state.preferences,{startDate:normalizedIntent.startDate||'',endDate:normalizedIntent.endDate||'',skill:normalizedIntent.skill||'',origin:normalizedIntent.origin||'',maxTransferMinutes:normalizedIntent.maxTransferMinutes});
         emit('intent','Normalized intent ready');
       }catch{emit('error','Intent normalization failed');return finish('insufficient','I could not understand this request reliably. Please try again.');}
+      if(globalCoverage&&(normalizedIntent.needsLocationClarification||(!normalizedIntent.sports.length&&!normalizedIntent.exploreSports)||normalizedIntent.exploreSports&&(normalizedIntent.maxTransferMinutes||normalizedIntent.maxOriginDriveMinutes)))return finish('clarify',normalizedIntent.responseLanguage==='fr'?'Peux-tu préciser le lieu ou les activités que tu souhaites explorer ?':'Could you clarify the location or activities you want to explore?');
       if(normalizedIntent.scope==='unsupported')return finish('unsupported',normalizedIntent.responseLanguage==='fr'?'Je couvre les destinations en Californie uniquement.':'I cover California destinations only.');
       if(['invalid','ambiguous'].includes(normalizedIntent.dateStatus)){
         const invalid=normalizedIntent.dateStatus==='invalid';
@@ -46,7 +47,7 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
       }
     }
     const session=typeof model.createSession==='function'?model.createSession():model;
-    const liveDiscovery=!!(activitySearchTool&&normalizedIntent?.sports.length);
+    const liveDiscovery=!!(activitySearchTool&&(normalizedIntent?.sports.length||normalizedIntent?.exploreSports));
     const registeredTools=liveDiscovery?[{name:'search_activity_locations',description:'Search real '+(globalCoverage?'worldwide':'California')+' locations for the normalized request. Returns source-backed provisional candidates, not verified availability.',parameters:{type:'object',properties:{},required:[],additionalProperties:false}},toolDefinitions[1]]:[...toolDefinitions];
     if(liveDiscovery)registeredTools[1]={...toolDefinitions[1],description:'Identify remaining checks for real candidate areas. Does not verify opening or safety.'};
     let searched=false;
@@ -64,7 +65,7 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
         if(!args||typeof args!=='object'||Array.isArray(args)){emit('reject','Invalid tool arguments');return finish('insufficient','The research request was invalid.');}
         if(liveDiscovery&&action.name==='search_activity_locations'&&Object.keys(args).length===0&&!searched){
           searched=true;calls++;emit('tool',action.name);
-          let result;try{result=await activitySearchTool(normalizedIntent)}catch{result={status:'unavailable',candidates:[]}}
+          let result;try{result=await activitySearchTool(normalizedIntent.exploreSports?{...normalizedIntent,sports:[...INTENT_SPORTS]}:normalizedIntent)}catch{result={status:'unavailable',candidates:[]}}
           const records=Array.isArray(result?.candidates)?result.candidates.slice(0,3).filter(x=>x.evidence==='web_discovery'&&(globalCoverage?validCountryCode(x.countryCode)&&(!normalizedIntent.countryCode||x.countryCode===normalizedIntent.countryCode):x.geography==='California')&&typeof x.sourceUrl==='string'&&x.sourceUrl.startsWith('https://')):[];
           if(geocodeTool&&records.length){
             emit('geocoding_start','geocode_activity_locations');
@@ -93,7 +94,7 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
           const candidate=available.get(args.candidate_id);
           calls++;emit('tool',action.name);
           let data;
-          try{data=Number.isFinite(candidate.lat)&&Number.isFinite(candidate.lon)?await weatherTool({latitude:candidate.lat,longitude:candidate.lon,startDate:state.preferences.startDate,endDate:state.preferences.endDate}):{status:'unavailable',reason:'No sourced coordinates for this location.'};}
+          try{data=Number.isFinite(candidate.lat)&&Number.isFinite(candidate.lon)?await weatherTool({latitude:candidate.lat,longitude:candidate.lon,startDate:state.preferences.startDate,endDate:state.preferences.endDate,...(globalCoverage?{sports:candidate.sports}: {})}):{status:'unavailable',reason:'No sourced coordinates for this location.'};}
           catch{data={status:'unavailable',reason:'Weather MCP call failed.'};}
           if(!data||typeof data.status!=='string')data={status:'unavailable',reason:'Invalid weather tool response.'};
           weatherEvidence.push({candidate_id:candidate.id,data});events.push({kind:'observation',name:action.name,data:{candidate_id:candidate.id,...data}});

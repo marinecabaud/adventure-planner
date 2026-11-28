@@ -25,3 +25,32 @@ export async function getGlobalWeatherForecast({latitude,longitude,startDate,end
   return out(expected.every(d=>dates.has(d))?'forecast_available':periods.length?'partial':'unavailable',{timeZone:data.timezone,periods,units:Object.fromEntries(variables.map(v=>[v,data.daily_units?.[v]??null])),missingDates:expected.filter(d=>!dates.has(d))});
  }catch{return out('unavailable')}
 }
+
+// Modelled offshore marine conditions, not exact surf-break/tide/safety data.
+export async function getGlobalMarineForecast({latitude,longitude,startDate,endDate}={}, {fetchFn=fetch,now=new Date()}={}){
+ const endpoint='https://marine-api.open-meteo.com/v1/marine';
+ const meta={source:'Open-Meteo Marine (Meteo-France, ECMWF, NOAA, DWD and Copernicus model providers)',sourceUrl:endpoint,retrievedAt:now.toISOString(),limitations:'Offshore grid-cell forecast; not break-specific surf, verified tide, coastal navigation, access or safety.'};
+ const out=(status,extra={})=>({...meta,status,...extra});
+ if(!validGlobalCoordinates(latitude,longitude)||!globalWeatherDate(startDate)||!globalWeatherDate(endDate)||endDate<startDate)return out('invalid_request');
+ const utcToday=referenceDateAt(now,'UTC');
+ if(Date.parse(startDate)<Date.parse(utcToday)-globalWeatherDay||Date.parse(endDate)>Date.parse(utcToday)+7*globalWeatherDay)return out('outside_forecast_horizon');
+ const variables=['wave_height_max','swell_wave_height_max','swell_wave_direction_dominant','swell_wave_period_max'];
+ const query=new URLSearchParams({latitude:String(latitude),longitude:String(longitude),daily:variables.join(','),timezone:'auto',forecast_days:'7'});
+ try{
+  const res=await fetchFn(endpoint+'?'+query,{signal:AbortSignal.timeout(12000),redirect:'error'});
+  if(!res.ok)return out('unavailable');
+  const data=await res.json();
+  if(!validTimeZone(data.timezone)||!Array.isArray(data.daily?.time))return out('unavailable');
+  const today=referenceDateAt(now,data.timezone);
+  if(startDate<today||Date.parse(endDate)-Date.parse(today)>6*globalWeatherDay)return out('outside_forecast_horizon',{timeZone:data.timezone});
+  const periods=data.daily.time.flatMap((date,i)=>globalWeatherDate(date)&&date>=startDate&&date<=endDate&&variables.every(v=>Number.isFinite(data.daily[v]?.[i]))?[{date,...Object.fromEntries(variables.map(v=>[v,data.daily[v][i]]))}]:[]);
+  const expected=(Date.parse(endDate)-Date.parse(startDate))/globalWeatherDay+1;
+  return out(periods.length===expected?'forecast_available':periods.length?'partial':'unavailable',{timeZone:data.timezone,periods,units:data.daily_units||{}});
+ }catch{return out('unavailable')}
+}
+export async function getGlobalSportWeatherForecast(args,options={}){
+ const land=await getGlobalWeatherForecast(args,options);
+ if(!args?.sports?.some(s=>s==='Surf'||s==='Kitesurf'))return land;
+ const marine=await getGlobalMarineForecast(args,options);
+ return {...land,marine,limitations:land.limitations+' Marine values are offshore models, not spot conditions or safety.'};
+}

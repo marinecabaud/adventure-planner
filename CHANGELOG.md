@@ -66,3 +66,5 @@ The hosted Worker creates a request-scoped OpenTelemetry trace and exports it to
 - Added 42 proposed international acceptance cases and deterministic global tests.
 - Reproduced and fixed a real Japanese-label geocoding failure as REG-GEO-001; documented continuous failure-driven regression workflow.
 - California/offline path and private site authentication retained; live global LLM quality, Mapbox setup and deployment remain pending.
+- Added independent international quality evaluation runner, six-continent bounded pilot and manually triggered CI workflow; annotated all 42 acceptance scenarios with machine-readable expectations.
+- Added destination-first exploration, ambiguous-location clarification and sport-specific marine weather evidence; kept server authentication and conservative route abstention.

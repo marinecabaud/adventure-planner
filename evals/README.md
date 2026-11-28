@@ -24,3 +24,11 @@
 - [Global coverage acceptance cases](global-coverage-v1.json) are proposed live test prompts with expected behaviors; not yet graded, not a baseline.
 - [Failure-driven regression loop](regression/README.md) documents how confirmed Langfuse or integration failures become reproducible regression tests. Keep raw private traces out of public Git.
 - `tests/global-coverage.test.mjs` and `tests/regression-geocoding.test.mjs` exercise deterministic global adapters and known failures. They are not live-model evals.
+
+### Run the worldwide pilot
+```bash
+EVAL_LIMIT=6 node --env-file-if-exists=.env evals/run-global-coverage.mjs
+# Or run a targeted case:
+EVAL_LIMIT=1 EVAL_CASE_IDS=GLOBAL-017 node --env-file-if-exists=.env evals/run-global-coverage.mjs
+```
+Requires configured OpenAI key; optional Mapbox token for real routing. Use GitHub Actions → **Adventure Planner global coverage** → Run workflow when present on the default branch. Default six cases cover six continents; full evaluation requires 42 cases and can incur materially more cost. No paid runs automatically on this workflow. Results are generated in ignored `evals/results/global-coverage-v1.json`, with a CI summary/artifact. Unit tests cover scorer behavior and are free of model calls. Structural failures, unknown judgments and missing route evidence are never counted as full successes; release gate requires complete dataset and sufficient quality/coverage. Human calibration and deployed UI acceptance remain separate.

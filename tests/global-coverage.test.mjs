@@ -73,3 +73,25 @@ test('worker feature flag changes copy and map mode without opening authenticate
  assert.match(html,/data-global-coverage="true"/);assert.match(html,/Explore the world, your way/);assert.match(html,/Schematic world map/);
  const res=await app.fetch(new Request('https://example.test/api/plan',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),{GLOBAL_COVERAGE:'true'});assert.equal(res.status,401);
 });
+
+test('global destination-first discovery treats all supported sports as options, not requirements',async()=>{
+ const actions=[{type:'tool',name:'search_activity_locations',args:{}},{type:'final',status:'results',message:'Provisional.',candidate_ids:['web-0']}];
+ const result=await createHarness({globalCoverage:true,clock:()=>now,fixtures:{},model:{extractIntent:async()=>({...raw,sports:[],exploreSports:true}),next:async()=>actions.shift()},activitySearchTool:async i=>{assert.equal(i.sports.length,7);assert.equal(i.exploreSports,true);return parseActivitySearch(payload([row]),i)}}).run({query:'What sports can I do near Queenstown?'});
+ assert.equal(result.status,'results');assert.deepEqual(result.normalizedIntent.sports,[]);assert.equal(result.candidates.length,1);
+});
+test('ambiguous destination and missing sport clarify before executing paid research',async()=>{
+ for(const input of [{...raw,needsLocationClarification:true},{...raw,sports:[]}]) {
+ const r=await createHarness({globalCoverage:true,model:{extractIntent:async()=>input,next:async()=>{throw Error('Unexpected downstream call')}},fixtures:{},activitySearchTool:async()=>{throw Error('Unexpected search')}}).run({query:'Explore.'});
+ assert.equal(r.status,'clarify');assert.equal(r.metrics.toolCalls,0);
+ }
+});
+test('marine forecast uses only coastal sports and exposes offshore limitations',async()=>{
+ const {getGlobalSportWeatherForecast}=await import('../integrations/global-weather-api.mjs');
+ const marineVariables=['wave_height_max','swell_wave_height_max','swell_wave_direction_dominant','swell_wave_period_max'];
+ let calls=0;
+ const fetchFn=async u=>{calls++;return Response.json(u.includes('marine-api')?{timezone:'Pacific/Auckland',daily:{time:days,...Object.fromEntries(marineVariables.map(v=>[v,[1,2]]))}}:weatherBody)};
+ const args={latitude:-45,longitude:168,startDate:days[0],endDate:days[1]};
+ const r=await getGlobalSportWeatherForecast({...args,sports:['Surf']},{fetchFn,now});
+ assert.equal(r.marine.status,'forecast_available');assert.match(r.marine.limitations,/Offshore/);assert.equal(calls,2);
+ const land=await getGlobalSportWeatherForecast({...args,sports:['Hiking']},{fetchFn,now});assert.equal(land.marine,undefined);assert.equal(calls,3);
+});

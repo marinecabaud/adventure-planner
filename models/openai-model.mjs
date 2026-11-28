@@ -1,4 +1,4 @@
-import {intentSchema,intentInstructions} from '../dist/intent.mjs';
+import {intentSchema,intentInstructions,globalIntentSchema,globalIntentInstructions} from '../dist/intent.mjs';
 /** Server-only Responses API adapter. The harness owns tool execution and limits. */
 const endpoint='https://api.openai.com/v1/responses';
 class DecisionError extends Error {}
@@ -31,9 +31,9 @@ const sameKeys=(obj,keys)=>isObject(obj)&&Object.keys(obj).length===keys.length&
 export function createOpenAIModel({apiKey=process.env.OPENAI_API_KEY,model=process.env.OPENAI_MODEL||defaultModel,fetchFn=fetch,onError=()=>{},onUsage=()=>{}}={}){
   if(typeof apiKey!=='string'||!apiKey.trim())throw Error('OPENAI_API_KEY is required. Set it in a local .env file or environment variable.');
   if(typeof model!=='string'||!model.trim())throw Error('OPENAI_MODEL must be a model name.');
-  return {async extractIntent({query,preferences,referenceDate}){
+  return {async extractIntent({query,preferences,referenceDate,globalCoverage=false,timeZone='America/Los_Angeles'}){
     try{
-      const response=await fetchFn(endpoint,{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify({model,store:false,instructions:intentInstructions,input:JSON.stringify({query,preferences,referenceDate,timeZone:'America/Los_Angeles'}),text:{format:{type:'json_schema',name:'travel_intent',strict:true,schema:intentSchema}},max_output_tokens:2400})});
+      const response=await fetchFn(endpoint,{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},signal:AbortSignal.timeout(45000),body:JSON.stringify({model,store:false,instructions:globalCoverage?globalIntentInstructions:intentInstructions,input:JSON.stringify({query,preferences,referenceDate,timeZone}),text:{format:{type:'json_schema',name:'travel_intent',strict:true,schema:globalCoverage?globalIntentSchema:intentSchema}},max_output_tokens:2400})});
       if(!response.ok)throw await providerError(response);
       const data=await response.json();
       try{onUsage({input_tokens:data?.usage?.input_tokens,output_tokens:data?.usage?.output_tokens})}catch{}

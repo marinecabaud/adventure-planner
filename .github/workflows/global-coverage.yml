@@ -1,0 +1,43 @@
+name: Adventure Planner global coverage
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Maximum live cases (1–42); default pilot spans 6 continents'
+        required: true
+        default: '6'
+      case_ids:
+        description: 'Optional comma-separated GLOBAL IDs for targeted regression (within limit)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: adventure-planner-global-coverage
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Regression gates
+        run: npm test && node --test evals/*.test.mjs
+      - name: Run bounded worldwide live evaluation
+        env:
+          OPENAI_API_KEY: ${{ secrets.ADVENTURE_PLANNER }}
+          MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+          EVAL_LIMIT: ${{ inputs.limit }}
+          EVAL_CASE_IDS: ${{ inputs.case_ids }}
+        run: node evals/run-global-coverage.mjs
+      - name: Save reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-coverage-v1
+          path: evals/results/global-coverage-v1.json
+          if-no-files-found: warn

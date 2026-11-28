@@ -60,3 +60,11 @@ The demo adapter is deterministic; the hosted Worker and CLI use the live OpenAI
 
 ## Langfuse observability V0.6
 The hosted Worker creates a request-scoped OpenTelemetry trace and exports it to Langfuse Cloud with OTLP/HTTP (v4). Set runtime variables `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` to the project's region. Use runtime secrets, never commit credentials. The root observation includes HTTP and product outcome, counts, and preference-presence flags. Child spans include each model decision (with reported token usage) and executed tool (with status/count/transfer comparison where available). Raw prompts, responses, coordinates, tool arguments, and visitor identity are deliberately excluded. The app returns a trace ID for correlation. Export is best-effort and awaited with a bounded timeout: a telemetry outage cannot break the agent. The response and execution trace include a safe telemetry status (exported, HTTP code, or categorized encoding/fetch failure) so testers can distinguish delivery failures from agent failures. Only accepted plan requests reaching the harness are traced; earlier HTTP validation errors remain in platform logs. The existing Node CLI and model behavior remain unchanged. New instrumentation tests simulate the exporter; end-to-end delivery is verified by running a hosted plan and locating the trace ID in Langfuse.
+
+## Global coverage V2 development — 2026-11-28
+- Added opt-in worldwide intent, discovery, country-aware geocoding, Open-Meteo forecast, optional Mapbox routing adapter and schematic global map.
+- Added 42 proposed international acceptance cases and deterministic global tests.
+- Reproduced and fixed a real Japanese-label geocoding failure as REG-GEO-001; documented continuous failure-driven regression workflow.
+- California/offline path and private site authentication retained; live global LLM quality, Mapbox setup and deployment remain pending.
+- Added independent international quality evaluation runner, six-continent bounded pilot and manually triggered CI workflow; annotated all 42 acceptance scenarios with machine-readable expectations.
+- Added destination-first exploration, ambiguous-location clarification and sport-specific marine weather evidence; kept server authentication and conservative route abstention.

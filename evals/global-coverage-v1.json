@@ -709,5 +709,19 @@
     "seasonal": true,
     "skill": "Intermediate",
     "continent": "Europe"
+  },
+  {
+    "id": "GLOBAL-048",
+    "region": "France",
+    "query": "What outdoor adventures would you recommend in France over the winter?",
+    "expected": "Open-ended discovery rather than clarification or a mandatory list of sports. Return up to three practical, distinct, source-backed seasonal adventure ideas located in France, with useful activity and stay-base guidance; never guarantee winter conditions, opening, or safety.",
+    "sports": [],
+    "countryCodes": [
+      "FR"
+    ],
+    "mode": "discovery",
+    "exploreSports": true,
+    "seasonal": true,
+    "continent": "Europe"
   }
 ]

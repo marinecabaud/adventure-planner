@@ -6,7 +6,7 @@ Product hypothesis: help adventurous multi-sport travelers imagine a distinctive
 - Adventure highlights: source-backed specific experiences; optional complementary experiences are separate from requested sports and never satisfy a hard transfer constraint.
 - Good to know: supported seasonal, access, equipment, guide or planning factors; no implied safety, current opening, price or availability.
 - Where to stay: source-backed base area, not a selected/accommodation recommendation.
-- Explore stays: search for actual public Booking.com city/region and Expedia destination pages. Validate exact URL in web-search results, allowlist provider and path, reject wrong-country Booking.com pages and remove query/fragment/tracking. If no suitable local pages are found, clearly label generic provider links. No dates, query text, identities, affiliate IDs or inventory passed to providers. Source membership checks provenance, not factual correctness or semantic relevance; the independent judge checks content and whether links match the base.
+- Explore stays: destination-prefilled searches on Booking.com and Expedia use the sourced stay base, nearby locality or candidate, with country and region where available. The browser constructs only fixed-provider search URLs; no dates, raw user query, identities, affiliate IDs or inventory are passed. Source-backed destination pages remain separately recorded as research evidence. Rates and availability are not checked.
 
 Examples of verified public destination page patterns:
 - https://www.booking.com/city/jp/hakuba-mura.html

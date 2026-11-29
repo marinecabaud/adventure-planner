@@ -1,5 +1,5 @@
 # Adventure Planner — Product Requirements Document
-Version 0.2 | 2026-11-27 | Product framing and implementation status
+Version 0.3 | 2026-11-28 | Product framing and implementation status
 
 ## Vision
 Help outdoor enthusiasts discover where to go, when to go, and how to combine multiple sports into a single trip through personalized, evidence-based recommendations.
@@ -9,7 +9,7 @@ Multi-sport travelers must cross-reference fragmented information about destinat
 
 ## Defined scope
 - Audience: multi-sport outdoor enthusiasts.
-- Geography: California, USA; a trip may combine multiple nearby California destinations.
+- Geography: worldwide private beta; California remains the default local configuration.
 - Sports: ski/snowboard, kitesurf, hiking, mountain biking, surf, trail running, cycling.
 - Interface: hybrid conversational and structured experience.
 - Planning horizon: near-term and longer-term.
@@ -41,7 +41,7 @@ Example (illustrative only): four days in February, starting from San Francisco,
 - Support refinement without forgetting established constraints during the conversation.
 
 ## Guardrails
-- No recommended destination outside California; clearly explain scope when needed.
+- Honor the requested geography; restrict to California only when worldwide mode is disabled.
 - Never invent opening status, conditions, access or travel times.
 - Differentiate climatology/typical seasonality, current observations, and forecasts; do not portray future conditions as known.
 - Honor hard constraints; flag infeasibility versus relaxing constraints silently.
@@ -61,7 +61,7 @@ Example (illustrative only): four days in February, starting from San Francisco,
 | Trail running | Access, terrain, weather, distance |
 | Cycling | Road conditions, elevation, wind, temperature |
 
-Cross-cutting: California location, seasonality, coordinates, travel distance/time, access restrictions, skill suitability, source provenance and freshness. Initial providers are implemented (see the [architecture](docs/architecture.md)); comprehensive coverage and source quality validation remain pending.
+Cross-cutting: destination and country, seasonality, coordinates, travel distance/time, access restrictions, skill suitability, source provenance and freshness. Initial providers are implemented (see the [architecture](docs/architecture.md)); comprehensive coverage and source quality validation remain pending.
 
 ## Success metrics (proposed development targets, not measured results)
 Product: recommendation acceptance, planning completion, time saved, satisfaction, repeat usage.
@@ -104,4 +104,4 @@ The current repository implements a working experimental vertical slice, with pa
 Next release: prioritize reliable evidence, source quality, geocoding acceptance and hard-constraint compliance over adding new features. Product adoption and satisfaction targets have not been measured.
 
 ## V2 proposal — worldwide coverage (November 28, 2026)
-Preserve the seven sports and hybrid experience while expanding discovery beyond California. Global intent and weather, country-aware geocoding, worldwide schematic map and optional routing provider are developed behind a hosted configuration flag. Geographic constraints, evidence, dates and uncertainty remain mandatory. Public access is a separate future release gate; the private prototype remains the default. See [implementation and validation plan](docs/global-coverage.md).
+Preserve the seven sports and hybrid experience while expanding discovery beyond California. Global intent and weather, country-aware geocoding, an illustrated map with synchronized selection, a Mapbox fallback and richer advisor cards are implemented behind a hosted configuration flag. Geographic constraints, evidence, dates and uncertainty remain mandatory. Public access is a separate future release gate; the private prototype remains the default. See [implementation and validation plan](docs/global-coverage.md).

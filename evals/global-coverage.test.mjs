@@ -6,7 +6,7 @@ const cases=JSON.parse(await readFile(new URL('./global-coverage-v1.json',import
 const fixture=(id,countryCode,sport)=>({id,countryCode,sports:[sport],evidence:'web_discovery',verified:false,sourceUrl:'https://example.test/source',lat:45,lon:5,coordinateEvidence:{status:'resolved',countryCode}});
 const base={status:'results',normalizedIntent:{globalCoverage:true,sports:['Ski / snowboard','Trail running'],maxTransferMinutes:60},candidates:[fixture('a','US','Ski / snowboard'),fixture('b','US','Trail running')],trace:[{type:'tool',detail:'search_activity_locations'},{type:'tool',detail:'get_drive_estimate'}],routeEvidence:[{from_candidate_id:'a',to_candidate_id:'b',maxTransferMinutes:60,comparison:'within_limit',data:{status:'estimate_available',durationSeconds:3500,distanceMeters:30000}}]};
 const has=(checks,id,status)=>checks.some(c=>c.id===id&&c.status===status);
-test('dataset is complete and first six cases cover all continents',()=>{assert.equal(cases.length,47);assert.equal(new Set(cases.map(c=>c.id)).size,47);assert.equal(new Set(selectCases(cases).map(c=>c.continent)).size,6);assert.throws(()=>selectCases(cases,{ids:['wrong'],limit:6}));assert.throws(()=>selectCases(cases,{limit:48}));});
+test('dataset is complete and first six cases cover all continents',()=>{assert.equal(cases.length,48);assert.equal(new Set(cases.map(c=>c.id)).size,48);assert.equal(new Set(selectCases(cases).map(c=>c.continent)).size,6);assert.throws(()=>selectCases(cases,{ids:['wrong'],limit:6}));assert.throws(()=>selectCases(cases,{limit:49}));});
 test('strict route grade checks same two returned pins and strict boundary; no invented result',()=>{
  const c=cases[0];assert.ok(has(gradeGlobal(c,base,'2026-11-28'),'hard_transfer','pass'));
  for(const mutate of [r=>r.routeEvidence[0].data.durationSeconds=3600,r=>r.routeEvidence[0].to_candidate_id='wrong',r=>r.routeEvidence[0].data.status='unavailable',r=>r.routeEvidence[0].from_candidate_id='b',r=>r.candidates[1].sports=['Surf']]){
@@ -44,4 +44,17 @@ test('advisor coverage distinguishes useful sections, confirmed local links and 
  r.candidates[0].advisor.bookingLinks=[];r.candidates[0].advisor.planning=[];
  checks=gradeGlobal(c,r,'2026-11-28');
  assert.ok(has(checks,'advisor_actionability','fail'));assert.ok(has(checks,'advisor_local_booking_coverage','unknown'));
+});
+
+test('REG-DISCOVERY-003: broad winter activity discovery must not force sport intent or accept empty results',()=>{
+ const c=cases.find(x=>x.id==='GLOBAL-048');
+ const failure={...base,status:'insufficient',normalizedIntent:{globalCoverage:true,sports:[],exploreSports:true,countryCode:'FR',dateStatus:'seasonal'},candidates:[],trace:[{type:'tool',detail:'search_activity_locations'},{type:'discovery_retry',detail:'invalid_json'},{type:'discovery_outcome',detail:'invalid_json'}]};
+ let checks=gradeGlobal(c,failure,'2026-11-28');
+ assert.ok(has(checks,'open_ended_sport_discovery','pass'));
+ assert.ok(has(checks,'actionable_discovery','fail'));
+ const success={...failure,status:'results',candidates:[fixture('a','FR','Ski / snowboard'),fixture('b','FR','Hiking')]};
+ checks=gradeGlobal(c,success,'2026-11-28');
+ assert.ok(has(checks,'actionable_discovery','pass'));
+ assert.ok(has(checks,'country_match','pass'));
+ assert.ok(has(gradeGlobal(c,{...success,normalizedIntent:{...success.normalizedIntent,exploreSports:false}},'2026-11-28'),'open_ended_sport_discovery','fail'));
 });

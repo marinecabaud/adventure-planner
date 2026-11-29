@@ -29,6 +29,8 @@ Track regression pass rate separately from representative task success. A suite 
 
 | REG-DISCOVERY-002 | Guided Japan Lake Biwa live eval | Search returned malformed JSON; no cards; model attempted unavailable second action | GLOBAL-046, activity-search.test.mjs | One bounded recovery on malformed JSON/incomplete structured reply; sources remain strict. |
 
+| REG-DISCOVERY-003 | Hosted open-ended France winter discovery, 2026-11-28 | Seasonal intent normalized; bounded recovery attempted; final `invalid_json`, zero candidates | GLOBAL-048, [global-coverage.test.mjs](../global-coverage.test.mjs) | Failure reproduction and scorer test added; structured-output reliability and live retest pending. |
+
 **Pilot follow-up:** GLOBAL-017 exposed resort aliases not resolvable with a strict name comparison; GLOBAL-030 contained an unlocated school; GLOBAL-035 ambiguous district versus town. Keep these results explicitly unlocated until source-backed identity disambiguation is available. GLOBAL-025 omitted trail running; the discovery prompt now explicitly allocates slots across requested sports, but live validation is still required. Prioritize cross-sport selection and geographically unambiguous sourced names in the next pilot.
 
 Run `npm test` for deterministic regression gates. The current telemetry intentionally excludes raw prompts, coordinates, and user identity: if a trace lacks reproduction context, ask for a sanitized reproduction, or create a separate privacy-reviewed feedback flow. Do not expand production telemetry indiscriminately.

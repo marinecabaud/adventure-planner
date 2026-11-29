@@ -26,11 +26,13 @@ A final result is subject to validation: a required transfer limit without adequ
 | Tool or service | Source | Why it is used |
 | --- | --- | --- |
 | Real activity discovery | [activity-search.mjs](../integrations/activity-search.mjs#L26) | Search for sourced candidates matching the requested sport and place |
-| Geocoding | [geocoding-api.mjs](../integrations/geocoding-api.mjs#L33) | Attempt to resolve candidate coordinates without inventing them |
+| Geocoding and map | [geocoding-api.mjs](../integrations/geocoding-api.mjs), [mapbox-map-fallback.mjs](../integrations/mapbox-map-fallback.mjs) | Resolve approximate locations and keep temporary map-only positions separate |
 | Weather | [weather-api.mjs](../integrations/weather-api.mjs) | Retrieve available NOAA/NWS forecasts |
 | Weather MCP | [weather-mcp-server.mjs](../integrations/weather-mcp-server.mjs), [weather-mcp-client.mjs](../integrations/weather-mcp-client.mjs) | Demonstrate a standardized tool interface in the Node CLI |
 | Routing | [routing-api.mjs](../integrations/routing-api.mjs#L13) | Estimate drive time between known candidate locations |
 | Telemetry | [langfuse-telemetry.mjs](../integrations/langfuse-telemetry.mjs#L13) | Trace execution and measure model usage and tool outcomes |
+
+The [advisor cards and coordinated map](../dist/index.html) turn sourced candidates into a practical user experience. Worldwide mode uses [global weather](../integrations/global-weather-api.mjs) and [global routing](../integrations/global-routing-api.mjs).
 
 The hosted Worker uses direct HTTP for weather; the CLI uses the MCP transport. The hosted path additionally enables live discovery and geocoding.
 

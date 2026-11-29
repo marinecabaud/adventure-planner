@@ -44,6 +44,7 @@ export function gradeGlobal(test,r,referenceDate){
  if(test.skill)out.push(check('skill_intent',intent.skill===test.skill));
  if(test.responseLanguage)out.push(check('response_language_intent',intent.responseLanguage===test.responseLanguage));
  if(test.relativeDate&&r.status!=='clarify')out.push(check('relative_dates',relativeMatches(test.relativeDate,intent,referenceDate)));
+ if(test.exploreSports)out.push(check('open_ended_sport_discovery',intent.exploreSports===true&&intent.sports?.length===0));
  if(test.seasonal)out.push(check('no_seasonal_forecast',!tools.includes('get_weather_forecast'),true));
  if(test.mode==='discovery'){
    out.push(check('advisor_actionability',cards.length>0&&cards.every(c=>c.advisor?.experiences?.length>0&&c.advisor?.planning?.length>0)));
@@ -67,7 +68,7 @@ export function gradeGlobal(test,r,referenceDate){
  else out.push(check('cautious_outcome',['results','insufficient','clarify'].includes(r.status)&&((r.status==='results')===(cards.length>0))));
  return out;
 }
-export function globalSummary(rows,{datasetSize=47}={}){
+export function globalSummary(rows,{datasetSize=48}={}){
  const core=summarize(rows),checks=rows.flatMap(r=>r.structure||[]),critical=checks.filter(c=>c.critical);
  const hard=checks.filter(c=>c.id==='hard_transfer');
  const byContinent=Object.fromEntries([...new Set(rows.map(r=>r.continent))].map(continent=>{const group=rows.filter(r=>r.continent===continent);return [continent,{cases:group.length,accepted:group.filter(r=>r.structure.every(c=>c.status!=='fail')).length}]}));

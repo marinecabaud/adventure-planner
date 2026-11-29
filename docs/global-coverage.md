@@ -1,4 +1,4 @@
-# Global coverage V2 — private beta candidate
+# Global coverage V2 — private beta
 2026-11-28
 
 The existing California MVP is retained as the default and regression baseline. The hosted Worker enables worldwide exploration only when the server's `GLOBAL_COVERAGE=true` configuration is set. The offline CLI remains the California fixture demo, not a worldwide live demo.
@@ -17,13 +17,13 @@ Three public city coordinates, one forecast day each, without OpenAI calls: Cham
 
 ## Release gates still pending
 1. Run live LLM recommendation acceptance across continents, including multilingual and location ambiguity cases. Historical California baselines do not measure global quality.
-2. Configure and verify a dedicated routing provider; no Mapbox credential was created or used.
+2. Continue verifying the configured Mapbox routing provider and map-only fallback in live searches.
 3. Extend sports-specific evidence (marine, climatology, official opening/closures and actual trailheads); use sources for exact availability.
 4. Verify global UI visually and on the deployed private site. Do not publish worldwide access to users yet.
 5. Human-calibrate quality rubric and track cost/latency. Global geographic accuracy is not measured by the three provider probes.
 
 ## Global evaluation and adapter refinement
-- The 43 acceptance prompts now have machine-readable expected sports, country codes, task modes, temporal cases and continent labels. Default pilot selects six continents, rather than the first six rows.
+- The 48 acceptance prompts now have machine-readable expected sports, country codes, task modes, temporal cases and continent labels. Default pilot selects six continents, rather than the first six rows.
 - [Global runner](../evals/run-global-coverage.mjs) checks deterministic structure and calls an independent web-backed LLM judge; reports per-case errors, evidence coverage, usage counts, p95 latency, and a separate strict release gate. A six-case pilot is not full certification.
 - Destination-first discovery now allows sports exploration without requiring all seven sports; ambiguous place and missing activity cases clarify before a web search.
 - Coastal weather adds Open-Meteo Marine wave/swell aggregates for Surf/Kitesurf only. The live marine endpoint returned forecast_available for one-day public coordinate probes near Tarifa and Ericeira. No beach-level tide or safety claims are made.

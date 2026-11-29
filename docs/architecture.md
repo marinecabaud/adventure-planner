@@ -43,10 +43,12 @@ sequenceDiagram
 | Integration | Implementation | Limits |
 | --- | --- | --- |
 | OpenAI Responses API | [Model adapter](../models/openai-model.mjs); [web discovery](../integrations/activity-search.mjs) | Schema validity and sources do not guarantee factual accuracy |
-| NOAA/NWS | [Weather API](../integrations/weather-api.mjs), [MCP server](../integrations/weather-mcp-server.mjs) | Short-range point forecasts; not access or safety |
+| NOAA/NWS and Open-Meteo | [Weather API](../integrations/weather-api.mjs), [global weather](../integrations/global-weather-api.mjs), [MCP server](../integrations/weather-mcp-server.mjs) | Short-range point forecasts; not access or safety |
 | Geocoding | [Geocoding adapter](../integrations/geocoding-api.mjs) | Representative locations can remain unresolved |
-| OSRM | [Routing API](../integrations/routing-api.mjs) | Public development endpoint; estimates, not real-time traffic |
+| OSRM and Mapbox | [Routing API](../integrations/routing-api.mjs), [global routing](../integrations/global-routing-api.mjs) | Public development endpoint; estimates, not real-time traffic |
 | Langfuse | [Telemetry](../integrations/langfuse-telemetry.mjs) | Best effort; not a substitute for product evaluations |
+
+The [browser UI](../dist/index.html) presents enriched advisor cards and an illustrated map; unresolved geocodes may use a [temporary Mapbox map-only fallback](../integrations/mapbox-map-fallback.mjs), never promoted to routing/weather coordinates.
 
 The CLI and hosted Worker share core logic, but the CLI uses fixtures and stdio MCP; the Worker adds live activity search and geocoding. The deployment bundle is generated from checked-in source in `dist/`, `models/`, `integrations/` and `worker/`.
 

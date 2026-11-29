@@ -4,6 +4,7 @@ import {createOpenAIModel,defaultModel} from '../models/openai-model.mjs';
 import {getWeatherForecast} from '../integrations/weather-api.mjs';
 import {getGlobalSportWeatherForecast} from '../integrations/global-weather-api.mjs';
 import {createGlobalRouter} from '../integrations/global-routing-api.mjs';
+import {createMapboxFallbackMap} from '../integrations/mapbox-map-fallback.mjs';
 import {getDriveEstimate} from '../integrations/routing-api.mjs';
 import {createGeocoder} from '../integrations/geocoding-api.mjs';
 import {landscapeBase64,faviconSvg} from '../dist/landscape-assets.mjs';
@@ -16,7 +17,7 @@ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers});
 const validISO=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 const str=(s,max)=>typeof s==='string'?s.trim().slice(0,max):'';
-export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getWeatherForecast,routeTool=getDriveEstimate,telemetryFactory=createLangfuseTrace,geocodeTool=createGeocoder(),activitySearchFactory=createActivitySearch,globalWeatherTool=getGlobalSportWeatherForecast,globalRouterFactory=createGlobalRouter}={}){
+export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getWeatherForecast,routeTool=getDriveEstimate,telemetryFactory=createLangfuseTrace,geocodeTool=createGeocoder(),activitySearchFactory=createActivitySearch,globalWeatherTool=getGlobalSportWeatherForecast,globalRouterFactory=createGlobalRouter,mapboxMapFactory=createMapboxFallbackMap}={}){
   return {async fetch(request,env,ctx){
     const url=new URL(request.url);
     const globalCoverage=env.GLOBAL_COVERAGE==='true';
@@ -49,6 +50,8 @@ export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getW
         outcome:['results','clarify','unsupported','insufficient'].includes(payload.status)?payload.status:'error',
         candidates:Array.isArray(payload.candidates)?payload.candidates.length:0,
         geocoded:payload.metrics?.geocodedCandidates??0,
+        geocodingStatuses:(payload.geocodingEvidence||[]).map(x=>x.status),
+        mapFallbackMarkers:payload.displayMap?.markers?.length??0,
         exploratoryCandidates:payload.exploratoryCandidates?.length??0,
         transferLimitRequested:!!payload.normalizedIntent?.maxTransferMinutes,
         routeOutcomes:(payload.routeEvidence||[]).map(e=>({status:e.data?.status,comparison:e.comparison})),
@@ -67,7 +70,12 @@ export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getW
       const model=modelFactory({apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||defaultModel,onError:message=>{modelError=message},onUsage:value=>telemetry.onUsage(value)});
       const result=await createHarness({model:telemetry.wrapModel(model,env.OPENAI_MODEL||defaultModel),fixtures,globalCoverage,weatherTool:globalCoverage?globalWeatherTool:weatherTool,routeTool:globalCoverage?globalRouterFactory({token:env.MAPBOX_ACCESS_TOKEN}):routeTool,geocodeTool,activitySearchTool:activitySearchFactory({apiKey:env.OPENAI_API_KEY,model:env.OPENAI_MODEL||defaultModel,onUsage:value=>telemetry.onUsage(value)}),maxSteps:7,maxCalls:6,onTrace:event=>telemetry.onTrace(event)}).run({query,preferences});
       if(modelError)return finish({error:'The live model could not complete the request. '+modelError},502,'model_error');
-      return finish({...result,model:env.OPENAI_MODEL||defaultModel,globalCoverage,weatherTransport:globalCoverage?'direct HTTP (Open-Meteo)':'direct HTTP (NOAA)',limitations:['Web-sourced candidates are exploratory; check primary sources before visiting.','Exact activity locations, opening status, safety and road access are not verified.',globalCoverage?'Routing is an estimate, not verified local access or live traffic.':'Routing is a public demo estimate, not live traffic.']});
+      const displayCandidates=result.candidates?.length?result.candidates:result.exploratoryCandidates||[];
+      let displayMap=null;
+      if(globalCoverage&&env.MAPBOX_ACCESS_TOKEN&&displayCandidates.some(c=>!Number.isFinite(c.lat)||!Number.isFinite(c.lon))){
+        try{displayMap=await mapboxMapFactory({token:env.MAPBOX_ACCESS_TOKEN})(displayCandidates)}catch{}
+      }
+      return finish({...result,displayMap,model:env.OPENAI_MODEL||defaultModel,globalCoverage,weatherTransport:globalCoverage?'direct HTTP (Open-Meteo)':'direct HTTP (NOAA)',limitations:['Web-sourced candidates are exploratory; check primary sources before visiting.','Exact activity locations, opening status, safety and road access are not verified.',globalCoverage?'Routing is an estimate, not verified local access or live traffic.':'Routing is a public demo estimate, not live traffic.']});
     }catch{return finish({error:'The live agent is temporarily unavailable.'},502,'agent_error')}
   }};
 }

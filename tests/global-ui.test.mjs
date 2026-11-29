@@ -53,3 +53,16 @@ test('global composer forwards destination and exact transfer limit, then render
   assert.match(node('trace').innerHTML,/Mapbox Directions/);
   assert.match(node('map').innerHTML,/aria-label="Chamonix"/);
 });
+
+test('REG-MAP-001: when all three coordinates fail, UI renders map-only approximate markers or a clear failure message',()=>{
+ const nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},removeAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
+ const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:()=>[]},window:{scrollTo(){}},Intl,console};
+ vm.createContext(sandbox);
+ vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
+ vm.runInContext("activeSet=['A','B','C'].map(name=>({name,lat:null,lon:null}));globalMapDraw()",sandbox);
+ assert.match(node('mapNote').textContent,/No pin is invented/);
+ vm.runInContext("displayMap={image:'data:image/png;base64,iVBORw==',markers:[0,1,2].map(index=>({index,marker:1,label:'Otago',precision:'region'}))};globalMapDraw();select(2)",sandbox);
+ assert.equal(node('staticMap').hidden,false);assert.equal(node('map').hidden,true);
+ assert.match(node('mapNote').textContent,/shares pin 1/);assert.match(node('legend').textContent,/C · approximate region, not exact activity site/);
+});

@@ -20,6 +20,8 @@ Track regression pass rate separately from representative task success. A suite 
 
 | REG-ROUTE-001 | Global pilot GLOBAL-001 | Same-sport pair triggered a misleading estimate for a multi-sport mandatory transfer | [global-coverage.test.mjs](../../tests/global-coverage.test.mjs) | Red reproduced; reject invalid pair without calling provider, permit valid retry |
 
+| REG-MAP-001 | Hosted user test, 2026-11-28 | 3 sourced cards, zero resolved coordinates and no useful map | [mapbox-map-fallback.test.mjs](../../tests/mapbox-map-fallback.test.mjs), [global-ui.test.mjs](../../tests/global-ui.test.mjs) | Add temporary Mapbox map-only fallback with country validation and explicit regional precision; never pass these coordinates to route or weather tools. |
+
 **Pilot follow-up:** GLOBAL-017 exposed resort aliases not resolvable with a strict name comparison; GLOBAL-030 contained an unlocated school; GLOBAL-035 ambiguous district versus town. Keep these results explicitly unlocated until source-backed identity disambiguation is available. GLOBAL-025 omitted trail running; the discovery prompt now explicitly allocates slots across requested sports, but live validation is still required. Prioritize cross-sport selection and geographically unambiguous sourced names in the next pilot.
 
 Run `npm test` for deterministic regression gates. The current telemetry intentionally excludes raw prompts, coordinates, and user identity: if a trace lacks reproduction context, ask for a sanitized reproduction, or create a separate privacy-reviewed feedback flow. Do not expand production telemetry indiscriminately.

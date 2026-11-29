@@ -52,17 +52,28 @@ export function createMapboxFallbackMap({token,fetchFn=fetch}={}){
    const unique=[];
    for(const p of points){const same=unique.find(u=>Math.hypot(p.lat-u.lat,p.lon-u.lon)<.0001);
     if(same){p.marker=same.marker;}else{p.marker=p.i+1;unique.push(p);}}
-   const overlay=unique.map(p=>'pin-s-'+p.marker+'+'+(p.precision==='region'?'8b748c':'de6d85')+'('+p.lon.toFixed(5)+','+p.lat.toFixed(5)+')').join(',');
    const center=unique.length===1?unique[0].lon.toFixed(5)+','+unique[0].lat.toFixed(5)+','+(unique[0].precision==='region'?'7':'11'):'auto';
-   const url=new URL('https://api.mapbox.com/styles/v1/mapbox/light-v11/static/'+overlay+'/'+center+'/430x350@2x');
-   url.search=new URLSearchParams({access_token:token,...(center==='auto'?{padding:'45'}:{})});
-   const response=await fetchFn(url.toString(),{signal:AbortSignal.timeout(6500)});
-   const mime=response.headers.get('content-type')?.split(';')[0];
-   if(!response.ok||!['image/png','image/jpeg'].includes(mime))return null;
-   const bytes=new Uint8Array(await response.arrayBuffer());
-   if(!bytes.length||bytes.length>1050000)return null;
-   let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-   return {image:'data:'+mime+';base64,'+btoa(binary),markers:points.map(({i,label,precision,marker})=>({index:i,label,precision,marker}))};
+   // Mapbox renders every selected state with the same markers and extent. No
+   // temporary coordinates, tokens or additional API calls are needed in the browser.
+   // At most four images (neutral plus one per distinct pin), requested in parallel.
+   const render=async selected=>{
+    try{
+     const overlay=unique.map(p=>'pin-s-'+p.marker+'+'+(p.marker===selected?'9c3059':p.precision==='region'?'9f879d':'d995a6')+'('+p.lon.toFixed(5)+','+p.lat.toFixed(5)+')').join(',');
+     const url=new URL('https://api.mapbox.com/styles/v1/mapbox/light-v11/static/'+overlay+'/'+center+'/430x350@2x');
+     url.search=new URLSearchParams({access_token:token,...(center==='auto'?{padding:'45'}:{})});
+     const response=await fetchFn(url.toString(),{signal:AbortSignal.timeout(6500)});
+     const mime=response.headers.get('content-type')?.split(';')[0];
+     if(!response.ok||!['image/png','image/jpeg'].includes(mime))return null;
+     const bytes=new Uint8Array(await response.arrayBuffer());
+     if(!bytes.length||bytes.length>1050000)return null;
+     let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+     return 'data:'+mime+';base64,'+btoa(binary);
+    }catch{return null}
+   };
+   const [image,...variants]=await Promise.all([render(0),...unique.map(p=>render(p.marker))]);
+   if(!image)return null;
+   const selectedImages=Object.fromEntries(unique.flatMap((p,i)=>variants[i]?[[p.marker,variants[i]]]:[]));
+   return {image,selectedImages,markers:points.map(({i,label,precision,marker})=>({index:i,label,precision,marker}))};
   }catch{return null}
  };
 }

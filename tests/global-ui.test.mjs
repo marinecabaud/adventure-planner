@@ -126,3 +126,31 @@ test('loading artwork adapts to sport, remains until response, respects reduced 
  assert.match(html,/prefers-reduced-motion:reduce/);
  assert.match(html,/map-viewport>\[hidden\]/);
 });
+
+test('REG-MAP-003: clicking destination cards switches Mapbox highlighted pin, preserving map and uncertainty',()=>{
+ const nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},removeAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
+ const cards=[0,1,2].map(()=>({active:false,attrs:{},classList:{toggle(name,active){this.owner.active=active}},setAttribute(k,v){this.attrs[k]=v}}));
+ cards.forEach(c=>c.classList.owner=c);
+ const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:s=>s==='.destination'?cards:[]},window:{scrollTo(){}},Intl,console};
+ vm.createContext(sandbox);
+ vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
+ vm.runInContext(`activeSet=['A','B','Unmapped'].map(name=>({name,lat:null,lon:null}));displayMap={image:'data:image/png;base64,AAAA',selectedImages:{1:'data:image/png;base64,BBBB',2:'data:image/png;base64,CCCC'},markers:[{index:0,marker:1,label:'A',precision:'region'},{index:1,marker:2,label:'B',precision:'locality'}]};select(0)`,sandbox);
+ assert.equal(node('staticMap').src,'data:image/png;base64,BBBB');
+ assert.equal(cards[0].attrs['aria-current'],'true');
+ vm.runInContext('select(1)',sandbox);
+ assert.equal(node('staticMap').src,'data:image/png;base64,CCCC');
+ assert.equal(cards[0].active,false);assert.equal(cards[1].active,true);
+ assert.equal(cards[1].attrs['aria-current'],'true');
+ assert.match(node('mapCaption').textContent,/pin 2 selected/);
+ assert.match(node('legend').textContent,/nearby town, not exact activity site/);
+ assert.equal(node('map').hidden,true);assert.equal(node('staticMap').hidden,false);
+ vm.runInContext('select(2)',sandbox);
+ assert.equal(node('staticMap').src,'data:image/png;base64,AAAA');
+ assert.match(node('mapCaption').textContent,/no map location/);
+ vm.runInContext('select(0)',sandbox);
+ node('staticMap').onerror(); // map variant error: keep the neutral Mapbox map
+ assert.equal(node('staticMap').src,'data:image/png;base64,AAAA');
+ assert.match(node('mapCaption').textContent,/highlight unavailable/);
+ assert.equal(node('staticMap').hidden,false);
+});

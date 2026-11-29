@@ -70,3 +70,36 @@ test('source-backed locality fallback is labelled map-only and never promoted to
  const c={name:'Unmapped ski resort',mapLocality:'Hakuba',region:'Nagano',countryCode:'JP',lat:null,lon:null};
  const r=await f([c]);assert.equal(r.markers[0].label,'Hakuba');assert.equal(r.markers[0].precision,'locality');assert.equal(c.lat,null);
 });
+
+test('map selection renders one variant per distinct Mapbox pin, with identical extent and no coordinates exposed',async()=>{
+ const calls=[];
+ const f=createMapboxFallbackMap({token:'mock-token',fetchFn:async raw=>{
+  const u=new URL(raw);
+  if(u.pathname.includes('/static/')){
+   calls.push(u);
+   // Distinguish the neutral image and each highlighted marker in the mocked response.
+   const active=u.pathname.match(/pin-s-(\d+)\+9c3059/);
+   return new Response(new Uint8Array([137,80,78,71,Number(active?.[1]||0)]),{headers:{'content-type':'image/png'}});
+  }
+  const q=u.searchParams.get('q');
+  return Response.json({features:q==='Otago'?[point('Otago','NZ','Otago',-45.5,169.2)]:q==='Canterbury'?[point('Canterbury','NZ','Canterbury',-43.5,171.2)]:[]});
+ }});
+ const result=await f(['Otago','Canterbury','Otago'].map((region,i)=>({name:'Trail '+i,countryCode:'NZ',region,lat:null,lon:null})));
+ assert.equal(calls.length,3);
+ assert.deepEqual(result.markers.map(m=>m.marker),[1,2,1]);
+ assert.deepEqual(Object.keys(result.selectedImages),['1','2']);
+ assert.notEqual(result.selectedImages[1],result.selectedImages[2]);
+ assert.notEqual(result.image,result.selectedImages[1]);
+ assert.ok(calls.every(u=>u.pathname.endsWith('/auto/430x350@2x')&&u.searchParams.get('padding')==='45'));
+ assert.ok(!JSON.stringify(result).includes('169.2')&&!JSON.stringify(result).includes('mock-token'));
+});
+test('a failed selected-image request leaves the neutral map and other selected states usable',async()=>{
+ const f=createMapboxFallbackMap({token:'mock-token',fetchFn:async raw=>{
+  const u=new URL(raw);
+  if(u.pathname.includes('/static/'))return u.pathname.includes('pin-s-1+9c3059')?new Response('',{status:503}):new Response(new Uint8Array([137,80,78,71]),{headers:{'content-type':'image/png'}});
+  return Response.json({features:u.searchParams.get('q')==='Otago'?[point('Otago','NZ','Otago',-45.5,169.2)]:[]});
+ }});
+ const result=await f([{name:'Trail',countryCode:'NZ',region:'Otago',lat:null,lon:null}]);
+ assert.ok(result.image.startsWith('data:image/png;base64,'));
+ assert.deepEqual(result.selectedImages,{});
+});

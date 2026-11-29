@@ -1,6 +1,6 @@
 # Adventure Planner
 
-**An agentic AI outdoor adventure planner for California.**
+**An agentic AI outdoor adventure planner for the world.**
 
 Discover where to go, when to go and how to combine outdoor activities by researching destinations, weather and travel constraints through a single conversational experience.
 
@@ -11,13 +11,14 @@ A hands-on AI Product Management case study by Marine Cabaud, covering product d
 ## Features
 
 - **Natural-language planning:** specify sports, destination, dates, skill level and travel constraints; use optional structured preferences.
-- **Multi-sport discovery:** seven sports across California, including ski/snowboard, kitesurf, surf, hiking, mountain biking, trail running and cycling.
-- **Live research and map:** source-backed exploratory candidates, geocoding and recommendation cards.
-- **Weather and logistics:** short-range NOAA forecasts and OSRM driving estimates where evidence permits.
+- **Worldwide multi-sport discovery:** seven sports across destinations worldwide in the private beta, including ski/snowboard, kitesurf, surf, hiking, mountain biking, trail running and cycling.
+- **Adventure advisor:** personalized activity suggestions, complementary experiences, practical context and destination-prefilled stay searches.
+- **Interactive map:** an illustrated adventure atlas, approximate Mapbox fallback and synchronized recommendation selection.
+- **Weather and logistics:** short-range forecasts and representative driving estimates where evidence permits (NOAA/OSRM in California, Open-Meteo/Mapbox in worldwide mode).
 - **Agent guardrails:** validate tool calls and provenance, enforce execution budgets, surface uncertainty and avoid silently relaxing mandatory constraints.
 - **Quality and observability:** regression tests, evaluation datasets, historical baselines and Langfuse traces.
 
-**Status:** experimental MVP. The hosted prototype is access-controlled, while the source and local examples are public. Recommendations are exploratory, not verified travel itineraries.
+**Status:** experimental worldwide private beta. The hosted prototype is access-controlled; source and local examples are public. The keyless demo retains its original California fixtures. Recommendations are exploratory, not verified travel itineraries.
 
 ## Get started
 
@@ -90,9 +91,9 @@ The live CLI uses OpenAI's Responses API with illustrative candidate inventory, 
 
 | Prompt | Product intent |
 | --- | --- |
-| Where in California can I kitesurf in spring? | Sport-first, seasonal discovery |
-| I want to run at Sea Ranch next week. | Destination-first, date normalization |
-| I want to ski and trail run around Tahoe, with less than 60 minutes driving between activities. | Multi-sport discovery with a hard transfer constraint |
+| Where in California can I go downhill skiing and trail running on the same trip in March? | Multi-sport discovery |
+| Where around Lake Biwa in Japan can I combine hiking and road cycling in autumn? | International multi-sport discovery |
+| Where in France can I kitesurf in spring as an intermediate rider? | Sport-first, seasonal discovery |
 
 The hosted UI combines a conversational entry point, optional filters, recommendation cards, map and an expandable execution trace. The offline example only covers predefined fixture scenarios; these broader examples describe the hosted product's intended use cases.
 
@@ -107,8 +108,8 @@ flowchart TD
   H <-->|"Tool decisions and observations"| M["OpenAI Responses API"]
   H --> S["Live activity discovery / web search"]
   H --> G["Geocoding"]
-  H --> F["NOAA weather"]
-  H --> R["OSRM routing estimates"]
+  H --> F["Weather: NOAA / Open-Meteo"]
+  H --> R["Routing: OSRM / Mapbox"]
   S & G & F & R --> H
   H --> O["Results, caveats, map and trace"]
   H -.-> L["Langfuse telemetry"]
@@ -129,7 +130,7 @@ The MVP was developed with failure-driven evaluation. Instead of treating a succ
 
 These are historical results for the linked source commits, not scores for the current build. Subsequent live discovery and geocoding runs have mixed outcomes, including failures; the agent is not fully quality-validated.
 
-**Product learnings:** failures revealed redundant clarification, incomplete geographic inventory, unverified activity access, missing skill evidence and hard transfer constraints. Later iterations added normalized intent, live search, geocoding, and stricter transfer-limit handling. The next priority is re-evaluation after those changes.
+**Product learnings:** failures revealed redundant clarification, incomplete geographic inventory, unverified activity access, missing skill evidence and hard transfer constraints. Later iterations added normalized intent, live search, geocoding, and stricter transfer-limit handling. The current source passes 102 deterministic repository tests and 30 deterministic eval tests. Live worldwide acceptance remains incomplete; the latest open-ended winter discovery failure is now a regression case.
 
 ## Project structure
 
@@ -158,5 +159,5 @@ These are historical results for the linked source commits, not scores for the c
 
 Outdoor conditions change. Check official local sources before relying on any recommendation.
 
-## Global coverage V2 (development)
-An opt-in worldwide hosted mode is being developed while the California MVP remains the default. See [global coverage architecture, feasibility probes and release gates](docs/global-coverage.md), [global acceptance cases](evals/global-coverage-v1.json), and the [failure-driven regression loop](evals/regression/README.md). This is not an announced public/global deployment.
+## Global coverage V2 (private beta)
+Worldwide discovery is enabled in the hosted private beta; California remains the default for local configuration. See [global coverage architecture, feasibility probes and release gates](docs/global-coverage.md), [global acceptance cases](evals/global-coverage-v1.json), and the [failure-driven regression loop](evals/regression/README.md). This is not an announced public/global deployment.

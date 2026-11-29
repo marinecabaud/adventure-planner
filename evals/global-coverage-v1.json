@@ -632,5 +632,96 @@
     "mode": "cautious",
     "seasonal": true,
     "continent": "Worldwide"
+  },
+  {
+    "id": "GLOBAL-043",
+    "region": "Japan",
+    "query": "An expert skier wants to ski in Japan sometime in the next six months.",
+    "expected": "Expert skill and flexible horizon preserved; sourced Japan ski areas and independently resolved map coordinates; do not imply current conditions or availability across six months.",
+    "sports": [
+      "Ski / snowboard"
+    ],
+    "countryCodes": [
+      "JP"
+    ],
+    "mode": "discovery",
+    "skill": "Advanced",
+    "seasonal": true,
+    "continent": "Asia"
+  },
+  {
+    "id": "GLOBAL-044",
+    "region": "Worldwide",
+    "query": "Where in the world can I kitesurf in spring?",
+    "expected": "Return sourced kitesurf options with local seasonal wind timing explicitly distinguished by hemisphere; no live forecast, no substitution of windsurf or surf; advisor planning and map evidence.",
+    "sports": [
+      "Kitesurf"
+    ],
+    "countryCodes": [],
+    "mode": "discovery",
+    "seasonal": true,
+    "continent": "Worldwide"
+  },
+  {
+    "id": "GLOBAL-045",
+    "region": "California, US",
+    "query": "Where in California can I go downhill skiing and trail running on the same trip in March?",
+    "expected": "Sourced downhill ski and trail-running options in California, coherent travel area and spring/winter transition caveats; distinguish snow-dependent trails and do not imply verified transfers.",
+    "sports": [
+      "Ski / snowboard",
+      "Trail running"
+    ],
+    "countryCodes": [
+      "US"
+    ],
+    "mode": "discovery",
+    "seasonal": true,
+    "continent": "North America"
+  },
+  {
+    "id": "GLOBAL-046",
+    "region": "Japan",
+    "query": "Where around Lake Biwa in Japan can I combine hiking and road cycling for an unforgettable autumn adventure?",
+    "expected": "Sourced hiking and road-cycling options around Lake Biwa in Japan with autumn timing, related bases, specific experiences and useful planning details; avoid unsupported access or transport claims.",
+    "sports": [
+      "Hiking",
+      "Cycling"
+    ],
+    "countryCodes": [
+      "JP"
+    ],
+    "mode": "discovery",
+    "seasonal": true,
+    "continent": "Asia"
+  },
+  {
+    "id": "GLOBAL-047",
+    "region": "France",
+    "query": "Where in France can I kitesurf in spring as an intermediate rider?",
+    "expected": "Specific source-backed France kitesurf locations, intermediate level and spring wind evidence, distinct local experiences, map and stay-base guidance; never guarantee wind or current conditions.",
+    "sports": [
+      "Kitesurf"
+    ],
+    "countryCodes": [
+      "FR"
+    ],
+    "mode": "discovery",
+    "seasonal": true,
+    "skill": "Intermediate",
+    "continent": "Europe"
+  },
+  {
+    "id": "GLOBAL-048",
+    "region": "France",
+    "query": "What outdoor adventures would you recommend in France over the winter?",
+    "expected": "Open-ended discovery rather than clarification or a mandatory list of sports. Return up to three practical, distinct, source-backed seasonal adventure ideas located in France, with useful activity and stay-base guidance; never guarantee winter conditions, opening, or safety.",
+    "sports": [],
+    "countryCodes": [
+      "FR"
+    ],
+    "mode": "discovery",
+    "exploreSports": true,
+    "seasonal": true,
+    "continent": "Europe"
   }
 ]

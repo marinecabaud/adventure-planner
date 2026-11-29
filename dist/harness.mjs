@@ -10,6 +10,7 @@ export const toolDefinitions = [
 ];
 const outcomes=new Set(['results','clarify','unsupported','insufficient']);
 const sports=['ski / snowboard','kitesurf','hiking','mountain biking','surf','trail running','cycling'];
+const discoveryReasons=new Set(['provider_incomplete','provider_not_completed','no_completed_search','no_observed_sources','invalid_json','invalid_candidate_shape','accepted_candidates','all_candidates_rejected','empty_candidates','provider_rate_limit','provider_auth','provider_http_error','provider_timeout','provider_fetch_error']);
 const clean=s=>typeof s==='string'?s.trim():'';
 export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=null,routeTool=null,activitySearchTool=null,geocodeTool=null,onTrace=()=>{},clock=()=>new Date(),globalCoverage=false}){
   if(typeof model?.next!=='function'&&typeof model?.createSession!=='function')throw new Error('Model adapter must implement next(context) or createSession()');
@@ -65,7 +66,12 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
         if(!args||typeof args!=='object'||Array.isArray(args)){emit('reject','Invalid tool arguments');return finish('insufficient','The research request was invalid.');}
         if(liveDiscovery&&action.name==='search_activity_locations'&&Object.keys(args).length===0&&!searched){
           searched=true;calls++;emit('tool',action.name);
-          let result;try{result=await activitySearchTool(normalizedIntent.exploreSports?{...normalizedIntent,sports:[...INTENT_SPORTS]}:normalizedIntent)}catch{result={status:'unavailable',candidates:[]}}
+          let result;try{
+            // Preserve explicit downhill discipline; the normalized sports taxonomy groups ski disciplines.
+            const downhill=/\b(downhill skiing|alpine skiing|ski alpin|ski de piste)\b/i.test(state.query);
+            const requestIntent={...normalizedIntent,...(downhill?{activityContext:'Downhill/alpine skiing, not cross-country skiing'}:{}),...(normalizedIntent.exploreSports?{sports:[...INTENT_SPORTS]}:{})};
+            result=await activitySearchTool(requestIntent);
+          }catch{result={status:'unavailable',candidates:[]}}
           const records=Array.isArray(result?.candidates)?result.candidates.slice(0,3).filter(x=>x.evidence==='web_discovery'&&(globalCoverage?validCountryCode(x.countryCode)&&(!normalizedIntent.countryCode||x.countryCode===normalizedIntent.countryCode):x.geography==='California')&&typeof x.sourceUrl==='string'&&x.sourceUrl.startsWith('https://')):[];
           if(geocodeTool&&records.length){
             emit('geocoding_start','geocode_activity_locations');
@@ -80,7 +86,10 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
           }
           if(globalCoverage&&!geocodeTool)for(const candidate of records){candidate.lat=null;candidate.lon=null;}
           records.forEach(x=>{available.set(x.id,x);checked.add(x.id)});
-          events.push({kind:'observation',name:action.name,data:{status:result?.status||'unavailable',candidates:records}});
+          const reason=records.length?'accepted_candidates':discoveryReasons.has(result?.reason)?result.reason:'unknown';
+          if(result?.attempts===2&&discoveryReasons.has(result.firstReason))emit('discovery_retry',result.firstReason);
+          emit('discovery_outcome',reason);
+          events.push({kind:'observation',name:action.name,data:{status:result?.status||'unavailable',reason,attempts:result?.attempts===2?2:1,candidates:records}});
         }else if(!liveDiscovery&&action.name==='find_candidates' &&Object.keys(args).length===1&&Object.hasOwn(fixtures,args.scenario)){
           if(!['tahoe','kite','santa'].includes(args.scenario)){emit('reject','Unknown scenario');return finish('insufficient','Unknown demo scenario.');}
           const rows=fixtures[args.scenario].slice(0,3).filter(x=>x.lat>=32.5&&x.lat<=42&&x.lon>=-124.6&&x.lon<=-114);
@@ -101,6 +110,10 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
         }else if(routeTool&&action.name==='get_drive_estimate'&&Object.keys(args).length===2&&available.has(args.from_candidate_id)&&available.has(args.to_candidate_id)&&args.from_candidate_id!==args.to_candidate_id&&[args.from_candidate_id,args.to_candidate_id].every(id=>Number.isFinite(available.get(id).lat)&&Number.isFinite(available.get(id).lon))){
           const from=available.get(args.from_candidate_id),to=available.get(args.to_candidate_id);
           calls++;emit('tool',action.name);
+          if(globalCoverage&&normalizedIntent?.maxTransferMinutes&&!normalizedIntent.sports.every(s=>[from,to].some(c=>c.sports?.includes(s)))){
+            events.push({kind:'observation',name:action.name,data:{status:'invalid_request',reason:'The pair does not cover all requested sports. Choose two geocoded sites covering all requested sports.'}});
+            continue;
+          }
           let data;
           try{data=await routeTool({from:{latitude:from.lat,longitude:from.lon},to:{latitude:to.lat,longitude:to.lon}});}
           catch{data={status:'unavailable',reason:'Routing API call failed.'};}

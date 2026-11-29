@@ -1,0 +1,58 @@
+name: Adventure Planner guided examples live
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'worker/index.mjs'
+      - 'integrations/activity-search.mjs'
+      - 'dist/harness.mjs'
+      - '.github/workflows/guided-examples-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: adventure-planner-guided-examples-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          fetch-depth: 0
+      - name: Detect relevant homepage changes
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif ! git diff --quiet "$BEFORE" "$AFTER" -- worker/index.mjs integrations/activity-search.mjs dist/harness.mjs .github/workflows/guided-examples-live.yml; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: '24'
+      - run: npm ci
+        if: steps.changed.outputs.run == 'true'
+      - name: Test the exact three homepage prompts with live discovery and independent judge
+        if: steps.changed.outputs.run == 'true'
+        env:
+          OPENAI_API_KEY: ${{ secrets.ADVENTURE_PLANNER }}
+          MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+          EVAL_LIMIT: '3'
+          EVAL_CASE_IDS: 'GLOBAL-045,GLOBAL-046,GLOBAL-047'
+        run: node evals/run-global-coverage.mjs
+      - name: Save guided example report
+        if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: guided-examples-live
+          path: evals/results/global-coverage-v1.json
+          if-no-files-found: warn

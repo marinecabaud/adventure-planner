@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: 'Maximum live cases (1–42); default pilot spans 6 continents'
+        description: 'Maximum live cases (1–47); default pilot spans 6 continents'
         required: true
         default: '6'
       case_ids:

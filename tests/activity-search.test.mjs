@@ -65,3 +65,42 @@ test('transfer evidence must link returned sites and cover requested sports',asy
   assert.equal(res.status,testCase.expected);if(testCase.expected==='insufficient')assert.equal(res.exploratoryCandidates.length,3);
  }
 });
+
+test('advisor sections retain only observed sources, preserve requested sports and sanitize booking redirects',()=>{
+ const booking='https://www.booking.com/city/jp/hakuba-mura.html?aid=123';
+ const wrongCountry='https://www.booking.com/city/fr/chamonix.html';
+ const expedia='https://www.expedia.com/All-Hakuba-Hotels.d602177.Travel-Guide-City-All-Hotels';
+ const malicious='https://www.booking.com.evil.test/city/jp/hakuba-mura.html';
+ const item={title:'Example steep terrain',detail:'Synthetic evidence-supported detail',source_url:url};
+ const invalid={...item,source_url:'https://made-up.test'};
+ const data=payload([{...row,country_code:'JP',region:'Nagano',advisor:{experiences:[item,invalid],extras:[{...item,title:'Optional winter activity'}],planning:[item],stay_base:item,booking_links:[booking,wrongCountry,malicious,expedia,'https://www.booking.com/city/jp/guessed.html'].map(source_url=>({source_url}))}}]);
+ data.output[0].action.sources.push(...[booking,wrongCountry,expedia,malicious].map(url=>({url})));
+ const c=parseActivitySearch(data,{...intent,globalCoverage:true,countryCode:'JP'}).candidates[0];
+ assert.deepEqual(c.sports,[sport]);assert.equal(c.advisor.experiences.length,1);
+ assert.equal(c.advisor.extras.length,1);assert.equal(c.advisor.stayBase.sourceUrl,url);
+ assert.deepEqual(c.advisor.bookingLinks.map(x=>x.url),[booking.split('?')[0],expedia]);
+ assert.equal(c.verified,false);
+});
+test('missing advisor enriched fields do not invent experiences or local booking links',()=>{
+ const c=parseActivitySearch(payload([row]),intent).candidates[0];
+ assert.deepEqual(c.advisor,{experiences:[],extras:[],planning:[],stayBase:null,bookingLinks:[]});
+});
+test('REG-DISCOVERY-001: empty results expose bounded diagnostic reasons without raw response text',()=>{
+ const malformed=payload([row]);malformed.output[1].content[0].text='private invalid JSON';
+ assert.equal(parseActivitySearch(malformed,intent).reason,'invalid_json');
+ assert.equal(parseActivitySearch(payload([]),intent).reason,'empty_candidates');
+ assert.equal(parseActivitySearch(payload([{...row,source_url:'https://unobserved.test'}]),intent).reason,'all_candidates_rejected');
+ assert.equal(parseActivitySearch({...payload([row]),status:'incomplete'},intent).reason,'provider_incomplete');
+ assert.equal(parseActivitySearch(payload([row]),intent).reason,'accepted_candidates');
+});
+test('guided search recovers malformed JSON once, without relaxing source checks',async()=>{
+ const broken=payload([row]);broken.output[1].content[0].text='not JSON';
+ let attempts=0;const tool=createActivitySearch({apiKey:'test',model:'test',fetchFn:async(_u,req)=>{attempts++;const body=JSON.parse(req.body);if(attempts===2)assert.match(body.instructions,/previous output was invalid/);return Response.json(attempts===1?broken:payload([row]))}});
+ const result=await tool(intent);
+ assert.equal(attempts,2);assert.equal(result.attempts,2);assert.equal(result.firstReason,'invalid_json');assert.equal(result.status,'candidates_found');
+});
+test('malformed output retry capped, authentication and grounding failures never retried',async()=>{
+ for(const [response,count] of [[()=>Response.json({status:'incomplete'}),2],[()=>new Response('{}',{status:401}),1],[()=>Response.json(payload([{...row,source_url:'https://unobserved.test'}])),1]]){
+  let calls=0;const tool=createActivitySearch({apiKey:'test',model:'test',fetchFn:async()=>{calls++;return response()}});const result=await tool(intent);assert.equal(calls,count);assert.equal(result.candidates.length,0);
+ }
+});

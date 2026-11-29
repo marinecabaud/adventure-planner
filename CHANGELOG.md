@@ -1,5 +1,13 @@
 # Development history
 
+## November 28, 2026 — worldwide private beta
+
+- Internationalized adventure discovery with worldwide geography and local seasonality.
+- Refined recommendations into an adventure advisor with practical guidance and destination-prefilled stay searches.
+- Improved the illustrated map, selected pins and loading experience.
+
+Deterministic regression gates: 132 tests passed. Live quality validation remains in progress.
+
 ## November 27, 2026 — portfolio documentation
 
 Consolidated the project overview, architecture, product status and evaluation reporting. No application behavior or deployment changes.

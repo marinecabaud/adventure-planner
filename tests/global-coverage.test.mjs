@@ -95,3 +95,21 @@ test('marine forecast uses only coastal sports and exposes offshore limitations'
  assert.equal(r.marine.status,'forecast_available');assert.match(r.marine.limitations,/Offshore/);assert.equal(calls,2);
  const land=await getGlobalSportWeatherForecast({...args,sports:['Hiking']},{fetchFn,now});assert.equal(land.marine,undefined);assert.equal(calls,3);
 });
+
+test('REG-ROUTE-001: global hard transfer skips a same-sport pair and lets the agent choose a cross-sport pair',async()=>{
+ const candidates=[
+  {...row,name:'Ski one',sports:['Ski / snowboard']},
+  {...row,name:'Ski two',sports:['Ski / snowboard']},
+  {...row,name:'Running trail',sports:['Trail running']}
+ ];
+ let routeCalls=0;
+ const rawIntent={...raw,sports:['Ski / snowboard','Trail running'],maxTransferMinutes:60};
+ const actions=[
+  {type:'tool',name:'search_activity_locations',args:{}},
+  {type:'tool',name:'get_drive_estimate',args:{from_candidate_id:'web-0',to_candidate_id:'web-1'}},
+  {type:'tool',name:'get_drive_estimate',args:{from_candidate_id:'web-0',to_candidate_id:'web-2'}},
+  {type:'final',status:'results',message:'A sourced estimate.',candidate_ids:['web-0','web-2']}
+ ];
+ const result=await createHarness({globalCoverage:true,clock:()=>now,fixtures:{},model:{extractIntent:async()=>rawIntent,next:async()=>actions.shift()},activitySearchTool:async i=>parseActivitySearch(payload(candidates),i),geocodeTool:async()=>({lat:-45,lon:168,coordinateEvidence:{status:'resolved',countryCode:'NZ'}}),routeTool:async()=>{routeCalls++;return {status:'estimate_available',durationSeconds:900,distanceMeters:10000}}}).run({query:'Ski and trail run in Queenstown less than 60 minutes apart'});
+ assert.equal(routeCalls,1);assert.equal(result.status,'results');assert.equal(result.routeEvidence.length,1);assert.equal(result.routeEvidence[0].to_candidate_id,'web-2');
+});

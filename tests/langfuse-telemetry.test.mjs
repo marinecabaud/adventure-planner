@@ -52,3 +52,12 @@ test('production wrapper forwards intent extraction, returns normalized fields a
  const extraction=spans.find(x=>x.name==='Intent extraction');assert.ok(extraction);
  const usage=extraction.attributes.find(a=>a.key==='langfuse.observation.usage_details');assert.deepEqual(JSON.parse(usage.value.stringValue),{input:61,output:21,total:82});
 });
+test('discovery failure trace includes safe category, never raw provider diagnostics',async()=>{
+ let exported;
+ const trace=createLangfuseTrace(env,{fetchFn:async(_url,opts)=>{exported=opts.body;return Response.json({})}});
+ trace.onTrace({type:'tool',detail:'search_activity_locations'});
+ const session=trace.wrapModel({async next(){return {type:'final',status:'insufficient',message:'private'}}},'test').createSession();
+ await session.next({events:[{kind:'observation',data:{status:'unavailable',reason:'invalid_json',candidates:[],raw:'private provider response'}}]});
+ trace.finish({httpStatus:200,result:{status:'insufficient'}});
+ assert.equal(await trace.export(),true);assert.match(exported,/invalid_json/);assert.doesNotMatch(exported,/private provider response/);
+});

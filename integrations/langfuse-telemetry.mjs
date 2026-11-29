@@ -9,7 +9,8 @@ const lfRandom=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toSt
 const lfTime=()=>String(BigInt(Date.now())*1000000n);
 const lfAttr=(key,value)=>({key,value:{stringValue:typeof value==='string'?value:JSON.stringify(value)}});
 const lfStatus=x=>lfOutcomes.has(x)?x:'unknown';
-const lfObs=x=>({status:lfProviderStates.has(x?.status)?x.status:lfProviderStates.has(x?.data?.status)?x.data.status:undefined,count:Array.isArray(x)?x.length:Array.isArray(x?.candidates)?x.candidates.length:undefined,comparison:['within_limit','exceeds_limit','unknown'].includes(x?.comparison)?x.comparison:undefined});
+const lfDiscoveryReasons=new Set(['provider_incomplete','provider_not_completed','no_completed_search','no_observed_sources','invalid_json','invalid_candidate_shape','accepted_candidates','all_candidates_rejected','empty_candidates','provider_rate_limit','provider_auth','provider_http_error','provider_timeout','provider_fetch_error','unknown']);
+const lfObs=x=>({reason:lfDiscoveryReasons.has(x?.reason)?x.reason:undefined,status:lfProviderStates.has(x?.status)?x.status:lfProviderStates.has(x?.data?.status)?x.data.status:undefined,count:Array.isArray(x)?x.length:Array.isArray(x?.candidates)?x.candidates.length:undefined,comparison:['within_limit','exceeds_limit','unknown'].includes(x?.comparison)?x.comparison:undefined});
 export function createLangfuseTrace(env,{fetchFn=fetch}={}){
   const traceId=lfRandom(16),rootId=lfRandom(8),started=lfTime(),spans=[];
   let geocodeStart=null,pendingTool=null,usage=null,generation=0,closed=false,exportStatus="not_attempted";

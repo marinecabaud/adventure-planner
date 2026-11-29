@@ -85,3 +85,11 @@ test('missing advisor enriched fields do not invent experiences or local booking
  const c=parseActivitySearch(payload([row]),intent).candidates[0];
  assert.deepEqual(c.advisor,{experiences:[],extras:[],planning:[],stayBase:null,bookingLinks:[]});
 });
+test('REG-DISCOVERY-001: empty results expose bounded diagnostic reasons without raw response text',()=>{
+ const malformed=payload([row]);malformed.output[1].content[0].text='private invalid JSON';
+ assert.equal(parseActivitySearch(malformed,intent).reason,'invalid_json');
+ assert.equal(parseActivitySearch(payload([]),intent).reason,'empty_candidates');
+ assert.equal(parseActivitySearch(payload([{...row,source_url:'https://unobserved.test'}]),intent).reason,'all_candidates_rejected');
+ assert.equal(parseActivitySearch({...payload([row]),status:'incomplete'},intent).reason,'provider_incomplete');
+ assert.equal(parseActivitySearch(payload([row]),intent).reason,'accepted_candidates');
+});

@@ -10,6 +10,7 @@ export const toolDefinitions = [
 ];
 const outcomes=new Set(['results','clarify','unsupported','insufficient']);
 const sports=['ski / snowboard','kitesurf','hiking','mountain biking','surf','trail running','cycling'];
+const discoveryReasons=new Set(['provider_incomplete','provider_not_completed','no_completed_search','no_observed_sources','invalid_json','invalid_candidate_shape','accepted_candidates','all_candidates_rejected','empty_candidates','provider_rate_limit','provider_auth','provider_http_error','provider_timeout','provider_fetch_error']);
 const clean=s=>typeof s==='string'?s.trim():'';
 export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=null,routeTool=null,activitySearchTool=null,geocodeTool=null,onTrace=()=>{},clock=()=>new Date(),globalCoverage=false}){
   if(typeof model?.next!=='function'&&typeof model?.createSession!=='function')throw new Error('Model adapter must implement next(context) or createSession()');
@@ -80,7 +81,9 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
           }
           if(globalCoverage&&!geocodeTool)for(const candidate of records){candidate.lat=null;candidate.lon=null;}
           records.forEach(x=>{available.set(x.id,x);checked.add(x.id)});
-          events.push({kind:'observation',name:action.name,data:{status:result?.status||'unavailable',candidates:records}});
+          const reason=records.length?'accepted_candidates':discoveryReasons.has(result?.reason)?result.reason:'unknown';
+          emit('discovery_outcome',reason);
+          events.push({kind:'observation',name:action.name,data:{status:result?.status||'unavailable',reason,candidates:records}});
         }else if(!liveDiscovery&&action.name==='find_candidates' &&Object.keys(args).length===1&&Object.hasOwn(fixtures,args.scenario)){
           if(!['tahoe','kite','santa'].includes(args.scenario)){emit('reject','Unknown scenario');return finish('insufficient','Unknown demo scenario.');}
           const rows=fixtures[args.scenario].slice(0,3).filter(x=>x.lat>=32.5&&x.lat<=42&&x.lon>=-124.6&&x.lon<=-114);

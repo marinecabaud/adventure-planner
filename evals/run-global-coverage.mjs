@@ -67,7 +67,7 @@ export function gradeGlobal(test,r,referenceDate){
  else out.push(check('cautious_outcome',['results','insufficient','clarify'].includes(r.status)&&((r.status==='results')===(cards.length>0))));
  return out;
 }
-export function globalSummary(rows,{datasetSize=43}={}){
+export function globalSummary(rows,{datasetSize=44}={}){
  const core=summarize(rows),checks=rows.flatMap(r=>r.structure||[]),critical=checks.filter(c=>c.critical);
  const hard=checks.filter(c=>c.id==='hard_transfer');
  const byContinent=Object.fromEntries([...new Set(rows.map(r=>r.continent))].map(continent=>{const group=rows.filter(r=>r.continent===continent);return [continent,{cases:group.length,accepted:group.filter(r=>r.structure.every(c=>c.status!=='fail')).length}]}));

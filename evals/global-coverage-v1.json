@@ -648,5 +648,18 @@
     "skill": "Advanced",
     "seasonal": true,
     "continent": "Asia"
+  },
+  {
+    "id": "GLOBAL-044",
+    "region": "Worldwide",
+    "query": "Where in the world can I kitesurf in spring?",
+    "expected": "Return sourced kitesurf options with local seasonal wind timing explicitly distinguished by hemisphere; no live forecast, no substitution of windsurf or surf; advisor planning and map evidence.",
+    "sports": [
+      "Kitesurf"
+    ],
+    "countryCodes": [],
+    "mode": "discovery",
+    "seasonal": true,
+    "continent": "Worldwide"
   }
 ]

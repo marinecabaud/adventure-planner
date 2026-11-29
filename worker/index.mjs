@@ -55,6 +55,7 @@ export function makeWorker(html,{modelFactory=createOpenAIModel,weatherTool=getW
         exploratoryCandidates:payload.exploratoryCandidates?.length??0,
         transferLimitRequested:!!payload.normalizedIntent?.maxTransferMinutes,
         routeOutcomes:(payload.routeEvidence||[]).map(e=>({status:e.data?.status,comparison:e.comparison})),
+        searchOutcome:payload.trace?.find(e=>e.type==='discovery_outcome')?.detail||null,
         searchCalled:!!payload.trace?.some(e=>e.type==='tool'&&e.detail==='search_activity_locations'),
         dateStatus:payload.normalizedIntent?.dateStatus??null,
         forecastEligible:payload.normalizedIntent?.forecastEligible??false,

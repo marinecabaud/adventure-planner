@@ -11,9 +11,9 @@ test('international homepage and all guided examples use global wording, Califor
   assert.match(html,/Explore the world, your way/);
   const prompts=Array.from(html.matchAll(/class="action" data-prompt="([^"]+)"/g),m=>m[1]);
   assert.deepEqual(prompts,[
-    'Where in California can I ski and go trail running on the same trip in March?',
-    'Where in Japan can I combine hiking and road cycling for an unforgettable autumn adventure?',
-    'Where in Egypt can I kitesurf in spring as an intermediate rider?'
+    'Where in California can I go downhill skiing and trail running on the same trip in March?',
+    'Where around Lake Biwa in Japan can I combine hiking and road cycling for an unforgettable autumn adventure?',
+    'Where in France can I kitesurf in spring as an intermediate rider?'
   ]);
   assert.match(html,/Find a unique adventure/);
   assert.match(html,/Lisbon, Portugal/);

@@ -665,8 +665,8 @@
   {
     "id": "GLOBAL-045",
     "region": "California, US",
-    "query": "Where in California can I ski and go trail running on the same trip in March?",
-    "expected": "Sourced ski and trail-running options in California, coherent travel area and spring/winter transition caveats; distinguish snow-dependent trails and do not imply verified transfers.",
+    "query": "Where in California can I go downhill skiing and trail running on the same trip in March?",
+    "expected": "Sourced downhill ski and trail-running options in California, coherent travel area and spring/winter transition caveats; distinguish snow-dependent trails and do not imply verified transfers.",
     "sports": [
       "Ski / snowboard",
       "Trail running"
@@ -681,8 +681,8 @@
   {
     "id": "GLOBAL-046",
     "region": "Japan",
-    "query": "Where in Japan can I combine hiking and road cycling for an unforgettable autumn adventure?",
-    "expected": "Sourced hiking and road-cycling options in Japan with autumn timing, related bases, specific experiences and useful planning details; avoid unsupported access or transport claims.",
+    "query": "Where around Lake Biwa in Japan can I combine hiking and road cycling for an unforgettable autumn adventure?",
+    "expected": "Sourced hiking and road-cycling options around Lake Biwa in Japan with autumn timing, related bases, specific experiences and useful planning details; avoid unsupported access or transport claims.",
     "sports": [
       "Hiking",
       "Cycling"
@@ -696,18 +696,18 @@
   },
   {
     "id": "GLOBAL-047",
-    "region": "Egypt",
-    "query": "Where in Egypt can I kitesurf in spring as an intermediate rider?",
-    "expected": "Specific source-backed Egypt kitesurf locations, intermediate level and spring wind evidence, distinct local experiences, map and stay-base guidance; never guarantee wind or current conditions.",
+    "region": "France",
+    "query": "Where in France can I kitesurf in spring as an intermediate rider?",
+    "expected": "Specific source-backed France kitesurf locations, intermediate level and spring wind evidence, distinct local experiences, map and stay-base guidance; never guarantee wind or current conditions.",
     "sports": [
       "Kitesurf"
     ],
     "countryCodes": [
-      "EG"
+      "FR"
     ],
     "mode": "discovery",
     "seasonal": true,
     "skill": "Intermediate",
-    "continent": "Africa"
+    "continent": "Europe"
   }
 ]

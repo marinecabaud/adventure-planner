@@ -54,7 +54,7 @@ export function createMapboxFallbackMap({token,fetchFn=fetch}={}){
     if(same){p.marker=same.marker;}else{p.marker=p.i+1;unique.push(p);}}
    const overlay=unique.map(p=>'pin-s-'+p.marker+'+'+(p.precision==='region'?'8b748c':'de6d85')+'('+p.lon.toFixed(5)+','+p.lat.toFixed(5)+')').join(',');
    const center=unique.length===1?unique[0].lon.toFixed(5)+','+unique[0].lat.toFixed(5)+','+(unique[0].precision==='region'?'7':'11'):'auto';
-   const url=new URL('https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/static/'+overlay+'/'+center+'/430x450');
+   const url=new URL('https://api.mapbox.com/styles/v1/mapbox/light-v11/static/'+overlay+'/'+center+'/430x350@2x');
    url.search=new URLSearchParams({access_token:token,...(center==='auto'?{padding:'45'}:{})});
    const response=await fetchFn(url.toString(),{signal:AbortSignal.timeout(6500)});
    const mime=response.headers.get('content-type')?.split(';')[0];

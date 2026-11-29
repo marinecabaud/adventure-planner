@@ -69,18 +69,30 @@ test('REG-MAP-001: when all three coordinates fail, UI renders map-only approxim
  vm.runInContext("displayMap={image:'data:image/png;base64,iVBORw==',markers:[0,1,2].map(index=>({index,marker:1,label:'Otago',precision:'region'}))};globalMapDraw();select(2)",sandbox);
  assert.equal(node('staticMap').hidden,false);assert.equal(node('map').hidden,true);
  assert.match(node('mapNote').textContent,/shares pin 1/);assert.match(node('legend').textContent,/C · approximate region, not exact activity site/);
+ node('staticMap').onerror();
+ assert.equal(node('staticMap').hidden,true);assert.equal(node('map').hidden,false);
+ assert.match(node('mapNote').textContent,/No pin is invented/);
+ vm.runInContext("activeSet=[];globalMapDraw()",sandbox);
+ assert.match(node('map').innerHTML,/ADVENTURE ATLAS/);
+ assert.equal((node('map').innerHTML.match(/class="atlas-sport"/g)||[]).length,6);
+ assert.match(node('legend').textContent,/inspiration only/);
 });
 
-test('advisor card displays distinct optional activities, sourced stay links and French labels; rejects unsafe link',()=>{
+test('advisor card uses destination-prefilled lodging search links and French labels; ignores unsafe model URL',()=>{
  const nodes=new Map();
  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
  const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:()=>[]},window:{scrollTo(){}},Intl,URL,console};
  vm.createContext(sandbox);
  vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
- const output=vm.runInContext(`advisorContent({desc:'Expert ski',advisor:{experiences:[{title:'Steep <test>',detail:'Details'}],extras:[{title:'Onsen',detail:'Optional'}],planning:[{title:'Access',detail:'Check'}],stayBase:{title:'Hakuba',detail:'Base'},bookingLinks:[{provider:'Booking.com',url:'https://www.booking.com/city/jp/hakuba-mura.html'},{provider:'Expedia',url:'javascript:alert(1)'}]}},true)`,sandbox);
- assert.match(output,/Pourquoi cette destination/);assert.match(output,/Steep &lt;test&gt;/);assert.match(output,/Prolongez l’aventure/);assert.match(output,/Où séjourner/);assert.match(output,/https:\/\/www.booking.com\/city\/jp\/hakuba-mura.html/);assert.match(output,/tarifs et disponibilités non vérifiés/);assert.doesNotMatch(output,/javascript:/);
- const fallback=vm.runInContext("advisorContent({desc:'Ski',advisor:{bookingLinks:[]}},false)",sandbox);
- assert.match(fallback,/No local listing link confirmed/);
+ const output=vm.runInContext(`advisorContent({name:'Hakuba resort',countryCode:'JP',region:'Nagano',desc:'Expert ski',advisor:{experiences:[{title:'Steep <test>',detail:'Details'}],extras:[{title:'Onsen',detail:'Optional'}],planning:[{title:'Access',detail:'Check'}],stayBase:{title:'Hakuba',detail:'Base'},bookingLinks:[{provider:'Booking.com',url:'https://www.booking.com/city/jp/hakuba-mura.html'},{provider:'Expedia',url:'javascript:alert(1)'}]}},true)`,sandbox);
+ assert.match(output,/Pourquoi cette destination/);assert.match(output,/Steep &lt;test&gt;/);assert.match(output,/Prolongez l’aventure/);assert.match(output,/Où séjourner/);assert.match(output,/booking\.com\/searchresults\.html\?ss=Hakuba%2C%20Nagano%2C%20Japan/);assert.match(output,/expedia\.com\/Hotel-Search\?destination=Hakuba%2C%20Nagano%2C%20Japan/);assert.match(output,/tarifs et disponibilités non vérifiés/);assert.doesNotMatch(output,/javascript:/);
+ const fallback=vm.runInContext("advisorContent({name:'Chamonix',countryCode:'FR',desc:'Ski',advisor:{bookingLinks:[]}},false)",sandbox);
+ assert.match(fallback,/ss=Chamonix%2C%20France/);
+ assert.match(fallback,/destination=Chamonix%2C%20France/);
+ const special=vm.runInContext(`advisorContent({name:'R&D <test>',countryCode:'FR',desc:'Hiking'},false)`,sandbox);
+ assert.match(special,/R%26D%20%3Ctest%3E%2C%20France/);
+ assert.match(special,/R&amp;D &lt;test&gt;/);
+ assert.doesNotMatch(special,/checkin|checkout|aid=|affiliate/);
 });
 
 test('each guided homepage button invokes the exact corresponding live-eval prompt',async()=>{
@@ -93,4 +105,24 @@ test('each guided homepage button invokes the exact corresponding live-eval prom
  vm.createContext(sandbox);vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
  for(let i=0;i<buttons.length;i++){buttons[i].onclick();await new Promise(resolve=>setImmediate(resolve));assert.equal(node('query').value,prompts[i]);}
  assert.deepEqual(posted,prompts);
+});
+
+test('loading artwork adapts to sport, remains until response, respects reduced motion and clears on failure',async()=>{
+ const nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
+ let finish;
+ const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:()=>[]},window:{scrollTo(){}},Intl,URL,console,fetch:()=>new Promise(r=>{finish=r})};
+ vm.createContext(sandbox);vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
+ for(const [query,theme] of [['Ski in Japan','ski'],['Kitesurf in France','kite'],['Hiking in Peru','route']]){
+  const pending=vm.runInContext('submit('+JSON.stringify(query)+')',sandbox);
+  assert.match(node('cards').innerHTML,new RegExp('motion-'+theme));
+  assert.match(node('cards').innerHTML,/role="status"/);
+  assert.match(node('map').innerHTML,/atlas-sport/);
+  finish({ok:false,json:async()=>({error:'Test network failure'})});
+  await pending;
+  assert.doesNotMatch(node('cards').innerHTML,/adventure-loading/);
+  assert.match(node('cards').innerHTML,/No sourced matches/);
+ }
+ assert.match(html,/prefers-reduced-motion:reduce/);
+ assert.match(html,/map-viewport>\[hidden\]/);
 });

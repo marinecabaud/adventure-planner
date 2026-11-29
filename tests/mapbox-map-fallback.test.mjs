@@ -14,6 +14,7 @@ test('REG-MAP-001: three sourced cards without pins get a labeled fallback map, 
  const r=await fn(candidates);
  assert.equal(r.markers.length,3);assert.ok(r.markers.every(m=>m.precision==='region'&&m.marker===1));
  assert.ok(r.image.startsWith('data:image/png;base64,'));
+ assert.match(calls.at(-1).pathname,/mapbox\/light-v11\/static\/.*\/430x350@2x$/);
  assert.equal(calls.filter(x=>x.searchParams.get('q')==='Otago').length,1);
  assert.ok(!JSON.stringify(r).includes('mock-token'));assert.ok(!JSON.stringify(r).includes('169.2'));
  assert.ok(candidates.every(c=>c.lat===null&&c.lon===null));

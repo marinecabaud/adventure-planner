@@ -46,6 +46,12 @@ export function gradeGlobal(test,r,referenceDate){
  if(test.relativeDate&&r.status!=='clarify')out.push(check('relative_dates',relativeMatches(test.relativeDate,intent,referenceDate)));
  if(test.seasonal)out.push(check('no_seasonal_forecast',!tools.includes('get_weather_forecast'),true));
  if(test.mode==='discovery'){
+   out.push(check('advisor_actionability',cards.length>0&&cards.every(c=>c.advisor?.experiences?.length>0&&c.advisor?.planning?.length>0)));
+   out.push(check('advisor_stay_base',cards.length>0&&cards.every(c=>!!c.advisor?.stayBase)));
+   const links=cards.flatMap(c=>c.advisor?.bookingLinks||[]);
+   out.push({id:'advisor_local_booking_coverage',status:cards.length&&cards.every(c=>c.advisor?.bookingLinks?.length)?'pass':'unknown',critical:false});
+   out.push(check('advisor_link_safety',links.every(l=>{try{const u=new URL(l.url);return https(l.url)&&!u.search&&!u.hash&&['www.booking.com','www.expedia.com'].includes(u.hostname)&&https(l.sourceUrl)&&new URL(l.sourceUrl).origin===u.origin&&new URL(l.sourceUrl).pathname===u.pathname}catch{return false}}),true));
+   out.push(check('advisor_item_provenance',cards.every(c=>{const a=c.advisor||{};return [...(a.experiences||[]),...(a.extras||[]),...(a.planning||[]),...(a.stayBase?[a.stayBase]:[])].every(x=>x.title&&x.detail&&https(x.sourceUrl))}),true));
    out.push(check('actionable_discovery',r.status==='results'&&cards.length>0&&tools.includes('search_activity_locations')));
    out.push(check('map_coverage',cards.length>0&&cards.every(c=>c.coordinateEvidence?.status==='resolved')));
    out.push(check('requested_sport_coverage',test.sports.every(s=>cards.some(c=>c.sports?.includes(s)))));

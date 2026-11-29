@@ -65,3 +65,23 @@ test('transfer evidence must link returned sites and cover requested sports',asy
   assert.equal(res.status,testCase.expected);if(testCase.expected==='insufficient')assert.equal(res.exploratoryCandidates.length,3);
  }
 });
+
+test('advisor sections retain only observed sources, preserve requested sports and sanitize booking redirects',()=>{
+ const booking='https://www.booking.com/city/jp/hakuba-mura.html?aid=123';
+ const wrongCountry='https://www.booking.com/city/fr/chamonix.html';
+ const expedia='https://www.expedia.com/All-Hakuba-Hotels.d602177.Travel-Guide-City-All-Hotels';
+ const malicious='https://www.booking.com.evil.test/city/jp/hakuba-mura.html';
+ const item={title:'Example steep terrain',detail:'Synthetic evidence-supported detail',source_url:url};
+ const invalid={...item,source_url:'https://made-up.test'};
+ const data=payload([{...row,country_code:'JP',region:'Nagano',advisor:{experiences:[item,invalid],extras:[{...item,title:'Optional winter activity'}],planning:[item],stay_base:item,booking_links:[booking,wrongCountry,malicious,expedia,'https://www.booking.com/city/jp/guessed.html'].map(source_url=>({source_url}))}}]);
+ data.output[0].action.sources.push(...[booking,wrongCountry,expedia,malicious].map(url=>({url})));
+ const c=parseActivitySearch(data,{...intent,globalCoverage:true,countryCode:'JP'}).candidates[0];
+ assert.deepEqual(c.sports,[sport]);assert.equal(c.advisor.experiences.length,1);
+ assert.equal(c.advisor.extras.length,1);assert.equal(c.advisor.stayBase.sourceUrl,url);
+ assert.deepEqual(c.advisor.bookingLinks.map(x=>x.url),[booking.split('?')[0],expedia]);
+ assert.equal(c.verified,false);
+});
+test('missing advisor enriched fields do not invent experiences or local booking links',()=>{
+ const c=parseActivitySearch(payload([row]),intent).candidates[0];
+ assert.deepEqual(c.advisor,{experiences:[],extras:[],planning:[],stayBase:null,bookingLinks:[]});
+});

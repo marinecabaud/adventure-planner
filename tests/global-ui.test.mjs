@@ -66,3 +66,15 @@ test('REG-MAP-001: when all three coordinates fail, UI renders map-only approxim
  assert.equal(node('staticMap').hidden,false);assert.equal(node('map').hidden,true);
  assert.match(node('mapNote').textContent,/shares pin 1/);assert.match(node('legend').textContent,/C · approximate region, not exact activity site/);
 });
+
+test('advisor card displays distinct optional activities, sourced stay links and French labels; rejects unsafe link',()=>{
+ const nodes=new Map();
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
+ const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:()=>[]},window:{scrollTo(){}},Intl,URL,console};
+ vm.createContext(sandbox);
+ vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
+ const output=vm.runInContext(`advisorContent({desc:'Expert ski',advisor:{experiences:[{title:'Steep <test>',detail:'Details'}],extras:[{title:'Onsen',detail:'Optional'}],planning:[{title:'Access',detail:'Check'}],stayBase:{title:'Hakuba',detail:'Base'},bookingLinks:[{provider:'Booking.com',url:'https://www.booking.com/city/jp/hakuba-mura.html'},{provider:'Expedia',url:'javascript:alert(1)'}]}},true)`,sandbox);
+ assert.match(output,/Pourquoi cette destination/);assert.match(output,/Steep &lt;test&gt;/);assert.match(output,/Prolongez l’aventure/);assert.match(output,/Où séjourner/);assert.match(output,/https:\/\/www.booking.com\/city\/jp\/hakuba-mura.html/);assert.match(output,/tarifs et disponibilités non vérifiés/);assert.doesNotMatch(output,/javascript:/);
+ const fallback=vm.runInContext("advisorContent({desc:'Ski',advisor:{bookingLinks:[]}},false)",sandbox);
+ assert.match(fallback,/No local listing link confirmed/);
+});

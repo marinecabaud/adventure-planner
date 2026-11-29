@@ -31,3 +31,17 @@ test('pilot and unknown route coverage never pass global release gate',()=>{
  const s=globalSummary(rows);assert.equal(s.releaseGate,'not_ready');assert.equal(s.fullDataset,false);assert.equal(s.usage.inputTokens,500);assert.equal(s.latencyP95Ms,100);
  const t=globalSummary([{...rows[0],structure:[{id:'route_evidence_coverage',status:'unknown'}]}],{datasetSize:1});assert.equal(t.releaseGate,'not_ready');assert.equal(t.structureUnknown,1);
 });
+test('advisor coverage distinguishes useful sections, confirmed local links and unsafe redirect',()=>{
+ const c=cases.find(x=>x.id==='GLOBAL-043');
+ const r={...structuredClone(base),normalizedIntent:{globalCoverage:true,sports:c.sports},candidates:[fixture('a','JP',c.sports[0])]};
+ const item={title:'Specific terrain',detail:'Synthetic evidence',sourceUrl:'https://example.test/official'};
+ const url='https://www.booking.com/city/jp/hakuba-mura.html';
+ r.candidates[0].advisor={experiences:[item],planning:[item],stayBase:item,extras:[],bookingLinks:[{provider:'Booking.com',url,sourceUrl:url}]};
+ let checks=gradeGlobal(c,r,'2026-11-28');
+ assert.ok(has(checks,'advisor_actionability','pass'));assert.ok(has(checks,'advisor_local_booking_coverage','pass'));assert.ok(has(checks,'advisor_link_safety','pass'));
+ r.candidates[0].advisor.bookingLinks[0].url=url+'?aid=123';
+ assert.ok(has(gradeGlobal(c,r,'2026-11-28'),'advisor_link_safety','fail'));
+ r.candidates[0].advisor.bookingLinks=[];r.candidates[0].advisor.planning=[];
+ checks=gradeGlobal(c,r,'2026-11-28');
+ assert.ok(has(checks,'advisor_actionability','fail'));assert.ok(has(checks,'advisor_local_booking_coverage','unknown'));
+});

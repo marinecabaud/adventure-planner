@@ -66,7 +66,12 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
         if(!args||typeof args!=='object'||Array.isArray(args)){emit('reject','Invalid tool arguments');return finish('insufficient','The research request was invalid.');}
         if(liveDiscovery&&action.name==='search_activity_locations'&&Object.keys(args).length===0&&!searched){
           searched=true;calls++;emit('tool',action.name);
-          let result;try{result=await activitySearchTool(normalizedIntent.exploreSports?{...normalizedIntent,sports:[...INTENT_SPORTS]}:normalizedIntent)}catch{result={status:'unavailable',candidates:[]}}
+          let result;try{
+            // Preserve explicit downhill discipline; the normalized sports taxonomy groups ski disciplines.
+            const downhill=/\b(downhill skiing|alpine skiing|ski alpin|ski de piste)\b/i.test(state.query);
+            const requestIntent={...normalizedIntent,...(downhill?{activityContext:'Downhill/alpine skiing, not cross-country skiing'}:{}),...(normalizedIntent.exploreSports?{sports:[...INTENT_SPORTS]}:{})};
+            result=await activitySearchTool(requestIntent);
+          }catch{result={status:'unavailable',candidates:[]}}
           const records=Array.isArray(result?.candidates)?result.candidates.slice(0,3).filter(x=>x.evidence==='web_discovery'&&(globalCoverage?validCountryCode(x.countryCode)&&(!normalizedIntent.countryCode||x.countryCode===normalizedIntent.countryCode):x.geography==='California')&&typeof x.sourceUrl==='string'&&x.sourceUrl.startsWith('https://')):[];
           if(geocodeTool&&records.length){
             emit('geocoding_start','geocode_activity_locations');
@@ -82,8 +87,9 @@ export function createHarness({model,fixtures,maxSteps=6,maxCalls=4,weatherTool=
           if(globalCoverage&&!geocodeTool)for(const candidate of records){candidate.lat=null;candidate.lon=null;}
           records.forEach(x=>{available.set(x.id,x);checked.add(x.id)});
           const reason=records.length?'accepted_candidates':discoveryReasons.has(result?.reason)?result.reason:'unknown';
+          if(result?.attempts===2&&discoveryReasons.has(result.firstReason))emit('discovery_retry',result.firstReason);
           emit('discovery_outcome',reason);
-          events.push({kind:'observation',name:action.name,data:{status:result?.status||'unavailable',reason,candidates:records}});
+          events.push({kind:'observation',name:action.name,data:{status:result?.status||'unavailable',reason,attempts:result?.attempts===2?2:1,candidates:records}});
         }else if(!liveDiscovery&&action.name==='find_candidates' &&Object.keys(args).length===1&&Object.hasOwn(fixtures,args.scenario)){
           if(!['tahoe','kite','santa'].includes(args.scenario)){emit('reject','Unknown scenario');return finish('insufficient','Unknown demo scenario.');}
           const rows=fixtures[args.scenario].slice(0,3).filter(x=>x.lat>=32.5&&x.lat<=42&&x.lon>=-124.6&&x.lon<=-114);

@@ -93,3 +93,14 @@ test('REG-DISCOVERY-001: empty results expose bounded diagnostic reasons without
  assert.equal(parseActivitySearch({...payload([row]),status:'incomplete'},intent).reason,'provider_incomplete');
  assert.equal(parseActivitySearch(payload([row]),intent).reason,'accepted_candidates');
 });
+test('guided search recovers malformed JSON once, without relaxing source checks',async()=>{
+ const broken=payload([row]);broken.output[1].content[0].text='not JSON';
+ let attempts=0;const tool=createActivitySearch({apiKey:'test',model:'test',fetchFn:async(_u,req)=>{attempts++;const body=JSON.parse(req.body);if(attempts===2)assert.match(body.instructions,/previous output was invalid/);return Response.json(attempts===1?broken:payload([row]))}});
+ const result=await tool(intent);
+ assert.equal(attempts,2);assert.equal(result.attempts,2);assert.equal(result.firstReason,'invalid_json');assert.equal(result.status,'candidates_found');
+});
+test('malformed output retry capped, authentication and grounding failures never retried',async()=>{
+ for(const [response,count] of [[()=>Response.json({status:'incomplete'}),2],[()=>new Response('{}',{status:401}),1],[()=>Response.json(payload([{...row,source_url:'https://unobserved.test'}])),1]]){
+  let calls=0;const tool=createActivitySearch({apiKey:'test',model:'test',fetchFn:async()=>{calls++;return response()}});const result=await tool(intent);assert.equal(calls,count);assert.equal(result.candidates.length,0);
+ }
+});

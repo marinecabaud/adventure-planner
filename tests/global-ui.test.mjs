@@ -9,11 +9,15 @@ const worker=makeWorker(source);
 const html=await (await worker.fetch(new Request('https://example.test/'),{GLOBAL_COVERAGE:'true'})).text();
 test('international homepage and all guided examples use global wording, California fallback stays intact',async()=>{
   assert.match(html,/Explore the world, your way/);
-  assert.match(html,/near Chamonix in April/);
-  assert.match(html,/Where in the world can I kitesurf/);
-  assert.match(html,/Queenstown/);
+  const prompts=Array.from(html.matchAll(/class="action" data-prompt="([^"]+)"/g),m=>m[1]);
+  assert.deepEqual(prompts,[
+    'Where in California can I ski and go trail running on the same trip in March?',
+    'Where in Japan can I combine hiking and road cycling for an unforgettable autumn adventure?',
+    'Where in Egypt can I kitesurf in spring as an intermediate rider?'
+  ]);
+  assert.match(html,/Find a unique adventure/);
   assert.match(html,/Lisbon, Portugal/);
-  assert.doesNotMatch(html.split('<script type=')[0],/Tahoe|Santa Cruz|California/);
+  assert.doesNotMatch(html.split('<script type=')[0],/Chamonix|Thanksgiving|Queenstown|Santa Cruz/);
   const fallback=await (await worker.fetch(new Request('https://example.test/'),{})).text();
   assert.match(fallback,/Explore California, your way/);
 });
@@ -77,4 +81,16 @@ test('advisor card displays distinct optional activities, sourced stay links and
  assert.match(output,/Pourquoi cette destination/);assert.match(output,/Steep &lt;test&gt;/);assert.match(output,/Prolongez l’aventure/);assert.match(output,/Où séjourner/);assert.match(output,/https:\/\/www.booking.com\/city\/jp\/hakuba-mura.html/);assert.match(output,/tarifs et disponibilités non vérifiés/);assert.doesNotMatch(output,/javascript:/);
  const fallback=vm.runInContext("advisorContent({desc:'Ski',advisor:{bookingLinks:[]}},false)",sandbox);
  assert.match(fallback,/No local listing link confirmed/);
+});
+
+test('each guided homepage button invokes the exact corresponding live-eval prompt',async()=>{
+ const data=JSON.parse(await readFile(new URL('../evals/global-coverage-v1.json',import.meta.url),'utf8'));
+ const prompts=Array.from(html.matchAll(/class="action" data-prompt="([^"]+)"/g),m=>m[1]);
+ assert.deepEqual(prompts,['GLOBAL-045','GLOBAL-046','GLOBAL-047'].map(id=>data.find(c=>c.id===id).query));
+ const nodes=new Map();const buttons=prompts.map(prompt=>({dataset:{prompt}}));const posted=[];
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{toggle(){},add(){},remove(){}},querySelectorAll:()=>[],setAttribute(){},scrollIntoView(){},focus(){},reset(){}});return nodes.get(id)};
+ const sandbox={document:{documentElement:{dataset:{globalCoverage:'true'}},getElementById:node,querySelectorAll:s=>s==='[data-prompt]'?buttons:[]},window:{scrollTo(){}},Intl,URL,console,fetch:async(url,options)=>{posted.push(JSON.parse(options.body).query);return {ok:true,json:async()=>({status:'results',message:'Synthetic success',candidates:[],trace:[],metrics:{toolCalls:1}})}}};
+ vm.createContext(sandbox);vm.runInContext(html.match(/<script type="module">([\s\S]*?)<\/script>/)[1],sandbox);
+ for(let i=0;i<buttons.length;i++){buttons[i].onclick();await new Promise(resolve=>setImmediate(resolve));assert.equal(node('query').value,prompts[i]);}
+ assert.deepEqual(posted,prompts);
 });

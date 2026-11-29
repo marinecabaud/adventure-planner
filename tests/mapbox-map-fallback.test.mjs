@@ -44,3 +44,28 @@ test('hosted result attaches fallback map after harness, preserving null route/w
  assert.equal(result.candidates.length,3);assert.equal(result.metrics.geocodedCandidates,0);assert.equal(result.displayMap.markers.length,1);assert.ok(result.candidates.every(c=>c.lat===null&&c.lon===null));
  assert.ok(!JSON.stringify(result).includes('mock-map'));
 });
+
+test('REG-MAP-002: prefecture fallback is not confused with a same-name Japanese city',async()=>{
+ const requests=[];
+ const f=createMapboxFallbackMap({token:'mock-token',fetchFn:async raw=>{
+  const u=new URL(raw);requests.push(u);
+  if(u.pathname.includes('/static/'))return new Response(new Uint8Array([137,80,78,71]),{headers:{'content-type':'image/png'}});
+  if(u.searchParams.get('q')==='Nagano Prefecture')return Response.json({features:[point('Nagano','JP','Nagano',36.6,138.19,'place'),point('Nagano','JP','Nagano',36.13,138.04,'region')]});
+  return Response.json({features:[]});
+ }});
+ const r=await f([{name:'Unmapped Japanese resort',region:'Nagano Prefecture',countryCode:'JP',lat:null,lon:null}]);
+ assert.equal(r.markers[0].precision,'region');
+ const lookup=requests.find(u=>u.searchParams.get('q')==='Nagano Prefecture');
+ assert.equal(lookup.searchParams.get('types'),'region,district');
+ assert.equal(lookup.searchParams.get('language'),'en');
+ assert.match(requests.at(-1).pathname,/138\.04000,36\.13000/);
+});
+test('source-backed locality fallback is labelled map-only and never promoted to precise coordinates',async()=>{
+ const f=createMapboxFallbackMap({token:'mock-token',fetchFn:async raw=>{
+  const u=new URL(raw);
+  if(u.pathname.includes('/static/'))return new Response(new Uint8Array([137,80,78,71]),{headers:{'content-type':'image/png'}});
+  return Response.json({features:u.searchParams.get('q')==='Hakuba, Nagano'?[point('Hakuba','JP','Nagano',36.7,137.85,'place')]:[]});
+ }});
+ const c={name:'Unmapped ski resort',mapLocality:'Hakuba',region:'Nagano',countryCode:'JP',lat:null,lon:null};
+ const r=await f([c]);assert.equal(r.markers[0].label,'Hakuba');assert.equal(r.markers[0].precision,'locality');assert.equal(c.lat,null);
+});

@@ -1,15 +1,15 @@
 import {validGlobalCoordinates,validCountryCode} from "../dist/intent.mjs";
 // Mapbox temporary geocodes: only use for a Mapbox map in the current response.
 // Do not persist, cache, log, or promote these map-only positions to routing/weather.
-const mbNormalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const mbNormalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const mbRegion=s=>mbNormalize(s).replace(/\s+(region|province|prefecture|department|district|state)$/,'');
 const mbTypes=new Set(['place','locality','neighborhood','district','region']);
 function mbMatch(payload,name,country,region,area){
  const matches=(payload?.features||[]).flatMap(f=>{
   const p=f?.properties||{},c=p.context||{},[lon,lat]=f?.geometry?.coordinates||[];
   const actual=String(c.country?.country_code||'').toUpperCase();
-  if(f?.geometry?.type!=='Point'||!validGlobalCoordinates(lat,lon)||Math.abs(lat)>85||actual!==country||!mbTypes.has(p.feature_type))return [];
-  const same=[p.name,p.name_preferred].some(n=>mbRegion(n)===mbRegion(name));
+  if(f?.geometry?.type!=='Point'||!validGlobalCoordinates(lat,lon)||Math.abs(lat)>85||actual!==country||!mbTypes.has(p.feature_type)||(area==='region'&&!['region','district'].includes(p.feature_type)))return [];
+  const same=[p.name,p.name_preferred].some(n=>mbRegion(n)===mbRegion(name)||(!area&&region&&mbRegion(String(n||'').split(',')[0])===mbRegion(name)));
   if(!same)return [];
   if(!area&&region&&![c.region?.name,c.district?.name,c.place?.name,c.locality?.name,p.name].some(n=>mbRegion(n)===mbRegion(region)))return [];
   return [{lat,lon,label:String(p.name).slice(0,150)}];
@@ -27,7 +27,7 @@ export function createMapboxFallbackMap({token,fetchFn=fetch}={}){
    if(!requests.has(key))requests.set(key,(async()=>{
     try{
      const url=new URL('https://api.mapbox.com/search/geocode/v6/forward');
-     url.search=new URLSearchParams({q:[name,!area&&region].filter(Boolean).join(', ').slice(0,256),country:country.toLowerCase(),limit:'5',autocomplete:'false',types:[...mbTypes].join(','),access_token:token});
+     url.search=new URLSearchParams({q:[name,!area&&region].filter(Boolean).join(', ').slice(0,256),country:country.toLowerCase(),limit:'5',autocomplete:'false',types:area==='region'?'region,district':[...mbTypes].join(','),language:/[\u3040-\u30ff\u3400-\u9fff]/.test(name)?'ja':'en',access_token:token});
      const r=await fetchFn(url.toString(),{signal:AbortSignal.timeout(4500)});
      if(!r.ok)return null;
      return mbMatch(await r.json(),name,country,region,area);
@@ -40,7 +40,9 @@ export function createMapboxFallbackMap({token,fetchFn=fetch}={}){
    if(!c.countryCode||!c.name)return null;
    const named=await lookup(c.name,c.countryCode,c.region,false);
    if(named)return {i,...named,precision:'named_area'};
-   const area=await lookup(c.region,c.countryCode,null,true);
+   const locality=await lookup(c.mapLocality,c.countryCode,c.region,false);
+   if(locality)return {i,...locality,precision:'locality'};
+   const area=await lookup(c.region,c.countryCode,null,'region');
    return area?{i,...area,precision:'region'}:null;
   }));
   const points=locations.filter(Boolean);

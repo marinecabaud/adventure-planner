@@ -23,7 +23,7 @@ Three public city coordinates, one forecast day each, without OpenAI calls: Cham
 5. Human-calibrate quality rubric and track cost/latency. Global geographic accuracy is not measured by the three provider probes.
 
 ## Global evaluation and adapter refinement
-- The 42 acceptance prompts now have machine-readable expected sports, country codes, task modes, temporal cases and continent labels. Default pilot selects six continents, rather than the first six rows.
+- The 43 acceptance prompts now have machine-readable expected sports, country codes, task modes, temporal cases and continent labels. Default pilot selects six continents, rather than the first six rows.
 - [Global runner](../evals/run-global-coverage.mjs) checks deterministic structure and calls an independent web-backed LLM judge; reports per-case errors, evidence coverage, usage counts, p95 latency, and a separate strict release gate. A six-case pilot is not full certification.
 - Destination-first discovery now allows sports exploration without requiring all seven sports; ambiguous place and missing activity cases clarify before a web search.
 - Coastal weather adds Open-Meteo Marine wave/swell aggregates for Surf/Kitesurf only. The live marine endpoint returned forecast_available for one-day public coordinate probes near Tarifa and Ericeira. No beach-level tide or safety claims are made.

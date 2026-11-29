@@ -1,11 +1,11 @@
 import {validGlobalCoordinates,validCountryCode} from '../dist/intent.mjs';
 // Photon / OpenStreetMap: low-volume, read-only representative location lookup.
 // Never send private user input or infer coordinates from the LLM.
-const geoNormalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const geoNormalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const geoRegion=s=>geoNormalize(s).replace(/\s+(?:region|province|prefecture|department|district|state)$/,'');
-const geoAliases=s=>[...new Set([s,...s.split(/\s*[/,]\s*/),s.replace(/\([^)]*\)/g,'')].map(geoNormalize).filter(x=>x.length>3&&!['california','united states'].includes(x)))];
+const geoAliases=s=>[...new Set([s,...s.split(/\s*[/,]\s*/),s.replace(/\([^)]*\)/g,'')].map(geoNormalize).filter(x=>(x.length>3||/[\u3040-\u30ff\u3400-\u9fff]/.test(x))&&!['california','united states'].includes(x)))];
 const geoGeneric=new Set(['park','state','national','regional','trail','resort','mountain','ski','beach','area','the','a','of','and','at','lake']);
-function geoMatch(name,properties){
+function geoMatch(name,properties,countryCode){
   const label=geoNormalize(properties?.name);
   if(!label)return 0;
   let best=0;
@@ -13,6 +13,12 @@ function geoMatch(name,properties){
     if(alias===label){best=Math.max(best,3);continue}
     const a=alias.split(' '),b=label.split(' '),distinct=a.filter(x=>!geoGeneric.has(x));
     const same=a.filter(x=>b.includes(x)).length;
+    // Drop only generic translated resort qualifiers; never drop the unique resort identity.
+    if(countryCode==='JP'){
+      const generic=new Set([...geoGeneric,'kokusai','international','center','centre','skiing','snow','base']);
+      const identity=a.filter(x=>!generic.has(x)),other=b.filter(x=>!generic.has(x));
+      if(identity.length>=2&&identity.length===other.length&&identity.every(x=>other.includes(x)))best=Math.max(best,2);
+    }
     if(distinct.length&&distinct.every(x=>b.includes(x))&&same>=2&&same/a.length>=.67&&same/b.length>=.67)best=Math.max(best,2);
   }
   return best;
@@ -25,7 +31,7 @@ export function parseGeocodingResponse(name,payload,{countryCode=null,region=nul
     if(f?.geometry?.type!=='Point'||!validGlobalCoordinates(lat,lon))return [];
     if(countryCode?country!==countryCode:lat<32.5||lat>42||lon< -124.6||lon> -114||!(state==='california'||['CA','US-CA'].includes(statecode))||!(country==='US'||(!country&&geoNormalize(p.country)==='united states')))return [];
     if(countryCode&&region&&![p.state,p.county,p.city,p.district,p.locality,p.country].some(v=>geoRegion(v)===geoRegion(region)))return [];
-    const score=geoMatch(name,p);return score?[{lat,lon,score,label:String(p.name).slice(0,150)}]:[];
+    const score=geoMatch(name,p,countryCode);return score?[{lat,lon,score,label:String(p.name).slice(0,150)}]:[];
   }).sort((a,b)=>b.score-a.score);
   if(!valid.length)return geoResult('no_match');
   const best=valid[0];

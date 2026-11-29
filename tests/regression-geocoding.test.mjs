@@ -30,3 +30,15 @@ test('REG-GEO-003: equivalent administrative suffix does not invalidate a matchi
  assert.equal((await geocode({name:'Coronet Peak',countryCode:'NZ',region:'Otago Region'})).coordinateEvidence.status,'resolved');
  assert.equal((await geocode({name:'Coronet Peak',countryCode:'NZ',region:'Auckland Region'})).coordinateEvidence.status,'no_match');
 });
+
+// REG-GEO-004: Japanese script must not collapse into an empty normalized key;
+// Japanese/English generic resort qualifiers cannot erase distinctive identity.
+test('Japanese names and international ski area aliases stay distinct and correctly scoped',async()=>{
+ const {parseGeocodingResponse}=await import('../integrations/geocoding-api.mjs');
+ const point=(name,state='Hokkaido',countrycode='JP')=>({geometry:{type:'Point',coordinates:[140.65,42.85]},properties:{name,state,countrycode}});
+ assert.equal(parseGeocodingResponse('Niseko Annupuri Kokusai Ski Area',{features:[point('Niseko Annupuri Ski Area')]},{countryCode:'JP',region:'Hokkaido'}).coordinateEvidence.status,'resolved');
+ assert.equal(parseGeocodingResponse('Niseko Annupuri Kokusai Ski Area',{features:[point('Niseko Hirafu Ski Area')]},{countryCode:'JP',region:'Hokkaido'}).coordinateEvidence.status,'no_match');
+ const r=parseGeocodingResponse('ニセコ',{features:[point('ニセコ','北海道')]},{countryCode:'JP',region:'北海道'});
+ assert.equal(r.coordinateEvidence.status,'resolved');
+ assert.equal(parseGeocodingResponse('ニセコ',{features:[point('富良野','北海道')]},{countryCode:'JP',region:'北海道'}).coordinateEvidence.status,'no_match');
+});

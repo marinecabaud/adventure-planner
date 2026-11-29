@@ -14,7 +14,7 @@ const iso=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite
 const plus=(d,n)=>new Date(Date.parse(d)+n*day).toISOString().slice(0,10);
 const https=x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}};
 export function selectCases(cases,{ids,limit=6}={}){
- if(!Number.isSafeInteger(limit)||limit<1||limit>42)throw Error('EVAL_LIMIT must be 1–42');
+ if(!Number.isSafeInteger(limit)||limit<1||limit>cases.length)throw Error('EVAL_LIMIT must be within the dataset size');
  if(ids?.length){if(new Set(ids).size!==ids.length||ids.length>limit||ids.some(id=>!cases.some(c=>c.id===id)))throw Error('Invalid EVAL_CASE_IDS');return ids.map(id=>cases.find(c=>c.id===id))}
  // Coverage-first pilot, rather than starting with six North American cases.
  const order=['GLOBAL-001','GLOBAL-008','GLOBAL-017','GLOBAL-025','GLOBAL-030','GLOBAL-035','GLOBAL-039','GLOBAL-007','GLOBAL-019','GLOBAL-040','GLOBAL-041','GLOBAL-042'];
@@ -61,7 +61,7 @@ export function gradeGlobal(test,r,referenceDate){
  else out.push(check('cautious_outcome',['results','insufficient','clarify'].includes(r.status)&&((r.status==='results')===(cards.length>0))));
  return out;
 }
-export function globalSummary(rows,{datasetSize=42}={}){
+export function globalSummary(rows,{datasetSize=43}={}){
  const core=summarize(rows),checks=rows.flatMap(r=>r.structure||[]),critical=checks.filter(c=>c.critical);
  const hard=checks.filter(c=>c.id==='hard_transfer');
  const byContinent=Object.fromEntries([...new Set(rows.map(r=>r.continent))].map(continent=>{const group=rows.filter(r=>r.continent===continent);return [continent,{cases:group.length,accepted:group.filter(r=>r.structure.every(c=>c.status!=='fail')).length}]}));

@@ -632,5 +632,21 @@
     "mode": "cautious",
     "seasonal": true,
     "continent": "Worldwide"
+  },
+  {
+    "id": "GLOBAL-043",
+    "region": "Japan",
+    "query": "An expert skier wants to ski in Japan sometime in the next six months.",
+    "expected": "Expert skill and flexible horizon preserved; sourced Japan ski areas and independently resolved map coordinates; do not imply current conditions or availability across six months.",
+    "sports": [
+      "Ski / snowboard"
+    ],
+    "countryCodes": [
+      "JP"
+    ],
+    "mode": "discovery",
+    "skill": "Advanced",
+    "seasonal": true,
+    "continent": "Asia"
   }
 ]

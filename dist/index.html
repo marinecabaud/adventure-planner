@@ -36,8 +36,8 @@ function globalMapDraw(){
    $('staticMap').onerror=()=>{displayMap=null;globalMapDraw();};
    $('staticMap').src=displayMap.image;
    const marker=displayMap.markers.find(m=>m.index===selected);
-   $('mapNote').textContent=displayMap.markers.map(m=> (m.index+1)+'. '+activeSet[m.index]?.name+' — '+(m.precision==='region'?'approximate region: '+m.label:m.precision==='named_area'?'named area: '+m.label:'representative location')+(m.marker!==m.index+1?' (shares pin '+m.marker+')':'')).join(' · ')+'; these map-only positions do not verify activity access or travel times.';
-   $('legend').textContent=activeSet[selected]?.name+(marker?' · '+(marker.precision==='region'?'approximate region, not exact activity site':marker.precision==='named_area'?'approximate named area':'representative location'):' · location not found');
+   $('mapNote').textContent=displayMap.markers.map(m=> (m.index+1)+'. '+activeSet[m.index]?.name+' — '+(m.precision==='region'?'approximate region: '+m.label:m.precision==='locality'?'nearby town: '+m.label:m.precision==='named_area'?'named area: '+m.label:'representative location')+(m.marker!==m.index+1?' (shares pin '+m.marker+')':'')).join(' · ')+'; these map-only positions do not verify activity access or travel times.';
+   $('legend').textContent=activeSet[selected]?.name+(marker?' · '+(marker.precision==='region'?'approximate region, not exact activity site':marker.precision==='locality'?'nearby town, not exact activity site':marker.precision==='named_area'?'approximate named area':'representative location'):' · location not found');
    return;
  }
  $('staticMap').removeAttribute?.('src');
